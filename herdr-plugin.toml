@@ -1,0 +1,21 @@
+id = "herdr-preview"
+name = "File Preview"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Browse the workspace tree and preview HTML and Markdown."
+platforms = ["macos", "linux"]
+
+[[build]]
+command = ["go", "build", "-o", "herdr-preview", "."]
+
+[[actions]]
+id = "open"
+title = "Browse files and preview"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin herdr-preview --entrypoint files"]
+
+[[panes]]
+id = "files"
+title = "File Preview"
+placement = "overlay"
+command = ["./herdr-preview"]

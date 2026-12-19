@@ -69,7 +69,7 @@ func TestHTMLTableWidths(t *testing.T) {
 }
 
 func TestPreviewPane(t *testing.T) {
-	app, err := newBrowser("testdata")
+	app, err := newBrowser("testdata", &webViewWindow{})
 	if err != nil {
 		t.Fatal(err)
 	}

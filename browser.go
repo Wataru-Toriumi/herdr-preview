@@ -113,14 +113,16 @@ func openHTML(path string) error {
 }
 
 func browse(root string) error {
-	app, err := newBrowser(root)
+	var window webViewWindow
+	defer window.close()
+	app, err := newBrowser(root, &window)
 	if err != nil {
 		return err
 	}
 	return app.Run()
 }
 
-func newBrowser(root string) (*tview.Application, error) {
+func newBrowser(root string, window *webViewWindow) (*tview.Application, error) {
 	children, err := folderChildren(root)
 	if err != nil {
 		return nil, err
@@ -129,16 +131,26 @@ func newBrowser(root string) (*tview.Application, error) {
 	top := tview.NewTreeNode(filepath.Base(root)).SetReference(entry{root, true}).SetChildren(children)
 	tree := tview.NewTreeView().SetRoot(top).SetCurrentNode(top)
 	tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(tcell.ColorLightSlateGray)
-	document := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	document.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(tcell.ColorLightSlateGray).SetBorderPadding(0, 0, 1, 1)
-	document.SetText("ツリーでファイルを選び、Enter で開きます。")
+	preview := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
+	preview.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(tcell.ColorLightSlateGray).SetBorderPadding(0, 0, 1, 1)
+	preview.SetText("ツリーでファイルを選び、Enter で開きます。")
 	const keys = " [#64d9ce::b]Enter[-:-:-] 開く [#64d9ce::b]Tab[-:-:-] 移動 [#64d9ce::b]f[-:-:-] 拡大/戻す " +
 		"[#64d9ce::b]r[-:-:-] 更新 [#64d9ce::b]q[-:-:-] 終了"
 	footer := tview.NewTextView().SetWrap(false).SetDynamicColors(true).SetText(keys)
-	columns := tview.NewFlex().AddItem(tree, 0, 1, true).AddItem(document, 0, 2, false)
+	columns := tview.NewFlex().AddItem(tree, 0, 1, true).AddItem(preview, 0, 2, false)
 	layout := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(columns, 0, 1, true).AddItem(footer, 1, 0, false)
 
 	var selected string
+	showKeys := func() {
+		help := keys
+		if preview.doc != (document{}) {
+			help += " [#64d9ce::b]w[-:-:-] WebView"
+		}
+		if isHTML(selected) {
+			help += " [#64d9ce::b]b[-:-:-] ブラウザ"
+		}
+		footer.SetText(help)
+	}
 	tree.SetSelectedFunc(func(node *tview.TreeNode) {
 		item := node.GetReference().(entry)
 		if item.dir {
@@ -156,22 +168,19 @@ func newBrowser(root string) (*tview.Application, error) {
 		}
 		selected = item.path
 		label, _ := filepath.Rel(root, selected)
-		document.SetTitle(" " + tview.Escape(label) + " ")
-		document.load(selected)
-		footer.SetText(keys)
-		if isHTML(selected) {
-			footer.SetText(keys + " [#64d9ce::b]b[-:-:-] ブラウザ")
-		}
+		preview.SetTitle(" " + tview.Escape(label) + " ")
+		preview.load(selected)
+		showKeys()
 	})
 	expanded := false
 	togglePane := func() {
 		expanded = !expanded
 		columns.Clear()
 		if expanded {
-			columns.AddItem(document, 0, 1, true)
-			app.SetFocus(document)
+			columns.AddItem(preview, 0, 1, true)
+			app.SetFocus(preview)
 		} else {
-			columns.AddItem(tree, 0, 1, true).AddItem(document, 0, 2, false)
+			columns.AddItem(tree, 0, 1, true).AddItem(preview, 0, 2, false)
 			app.SetFocus(tree)
 		}
 	}
@@ -181,7 +190,7 @@ func newBrowser(root string) (*tview.Application, error) {
 			if expanded {
 				togglePane()
 			} else if tree.HasFocus() {
-				app.SetFocus(document)
+				app.SetFocus(preview)
 			} else {
 				app.SetFocus(tree)
 			}
@@ -201,7 +210,20 @@ func newBrowser(root string) (*tview.Application, error) {
 					tree.SetCurrentNode(top)
 				}
 				if selected != "" {
-					document.load(selected)
+					preview.load(selected)
+					showKeys()
+				}
+			case 'w':
+				if preview.doc != (document{}) {
+					showKeys()
+					path := selected
+					window.open(path, func(err error) {
+						app.QueueUpdateDraw(func() {
+							if selected == path {
+								footer.SetText(tview.Escape(err.Error()))
+							}
+						})
+					})
 				}
 			case 'b':
 				if isHTML(selected) {

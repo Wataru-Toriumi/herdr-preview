@@ -1,1 +1,4 @@
 /herdr-preview
+
+/webview/.venv/
+/webview/__pycache__/

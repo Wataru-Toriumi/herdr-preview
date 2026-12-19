@@ -18,18 +18,27 @@ import (
 // Render again when a pane resize changes line wrapping.
 type documentView struct {
 	*tview.TextView
-	markdown      string
+	doc           document
 	renderedWidth int
 }
 
 func (v *documentView) Draw(screen tcell.Screen) {
 	_, _, width, _ := v.GetInnerRect()
-	if width > 0 && v.markdown != "" && v.renderedWidth != width {
+	if width > 0 && v.renderedWidth != width {
 		v.renderedWidth = width
+		v.render(width)
+	}
+	v.TextView.Draw(screen)
+}
+
+func (v *documentView) render(width int) {
+	if v.doc.page != nil {
+		v.SetText(renderHTML(v.doc.page, width))
+	} else if v.doc.markdown != "" {
 		renderer, err := glamour.NewTermRenderer(glamour.WithStandardStyle("dark"), glamour.WithWordWrap(max(width, 16)))
 		if err == nil {
 			var rendered string
-			rendered, err = renderer.Render(v.markdown)
+			rendered, err = renderer.Render(v.doc.markdown)
 			if err == nil {
 				v.SetText(tview.TranslateANSI(tview.Escape(rendered)))
 			}
@@ -38,21 +47,18 @@ func (v *documentView) Draw(screen tcell.Screen) {
 			v.SetText(tview.Escape(err.Error()))
 		}
 	}
-	v.TextView.Draw(screen)
 }
 
 func (v *documentView) load(path string) {
-	body, err := readDocument(path)
-	v.markdown = strings.TrimSpace(body)
+	doc, err := readDocument(path)
+	v.doc = doc
 	v.renderedWidth = 0
-	switch {
-	case err != nil:
-		v.markdown = ""
+	if err != nil {
+		v.doc = document{}
 		v.SetText(tview.Escape(err.Error()))
-	case v.markdown == "":
+	} else if doc.page == nil && strings.TrimSpace(doc.markdown) == "" {
+		v.doc = document{}
 		v.SetText("表示する内容がありません。")
-	default:
-		v.markdown = body
 	}
 	v.ScrollToBeginning()
 }
@@ -107,19 +113,28 @@ func openHTML(path string) error {
 }
 
 func browse(root string) error {
-	children, err := folderChildren(root)
+	app, err := newBrowser(root)
 	if err != nil {
 		return err
+	}
+	return app.Run()
+}
+
+func newBrowser(root string) (*tview.Application, error) {
+	children, err := folderChildren(root)
+	if err != nil {
+		return nil, err
 	}
 	app := tview.NewApplication()
 	top := tview.NewTreeNode(filepath.Base(root)).SetReference(entry{root, true}).SetChildren(children)
 	tree := tview.NewTreeView().SetRoot(top).SetCurrentNode(top)
-	tree.SetBorder(true).SetTitle(" フォルダ ")
+	tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(tcell.ColorLightSlateGray)
 	document := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	document.SetBorder(true).SetTitle(" プレビュー ")
+	document.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(tcell.ColorLightSlateGray).SetBorderPadding(0, 0, 1, 1)
 	document.SetText("ツリーでファイルを選び、Enter で開きます。")
-	const keys = " Enter 開く  Tab 移動  r 再読込  q 閉じる"
-	footer := tview.NewTextView().SetWrap(false).SetText(keys)
+	const keys = " [#64d9ce::b]Enter[-:-:-] 開く [#64d9ce::b]Tab[-:-:-] 移動 [#64d9ce::b]f[-:-:-] 拡大/戻す " +
+		"[#64d9ce::b]r[-:-:-] 更新 [#64d9ce::b]q[-:-:-] 終了"
+	footer := tview.NewTextView().SetWrap(false).SetDynamicColors(true).SetText(keys)
 	columns := tview.NewFlex().AddItem(tree, 0, 1, true).AddItem(document, 0, 2, false)
 	layout := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(columns, 0, 1, true).AddItem(footer, 1, 0, false)
 
@@ -133,7 +148,7 @@ func browse(root string) error {
 			}
 			nodes, err := folderChildren(item.path)
 			if err != nil {
-				footer.SetText(err.Error())
+				footer.SetText(tview.Escape(err.Error()))
 				return
 			}
 			node.SetChildren(nodes).Expand()
@@ -145,13 +160,27 @@ func browse(root string) error {
 		document.load(selected)
 		footer.SetText(keys)
 		if isHTML(selected) {
-			footer.SetText(keys + "  b ブラウザ")
+			footer.SetText(keys + " [#64d9ce::b]b[-:-:-] ブラウザ")
 		}
 	})
+	expanded := false
+	togglePane := func() {
+		expanded = !expanded
+		columns.Clear()
+		if expanded {
+			columns.AddItem(document, 0, 1, true)
+			app.SetFocus(document)
+		} else {
+			columns.AddItem(tree, 0, 1, true).AddItem(document, 0, 2, false)
+			app.SetFocus(tree)
+		}
+	}
 	app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyTab, tcell.KeyBacktab:
-			if tree.HasFocus() {
+			if expanded {
+				togglePane()
+			} else if tree.HasFocus() {
 				app.SetFocus(document)
 			} else {
 				app.SetFocus(tree)
@@ -159,12 +188,14 @@ func browse(root string) error {
 			return nil
 		case tcell.KeyRune:
 			switch event.Rune() {
+			case 'f':
+				togglePane()
 			case 'q':
 				app.Stop()
 			case 'r':
 				children, err := folderChildren(root)
 				if err != nil {
-					footer.SetText(err.Error())
+					footer.SetText(tview.Escape(err.Error()))
 				} else {
 					top.SetChildren(children).Expand()
 					tree.SetCurrentNode(top)
@@ -177,7 +208,7 @@ func browse(root string) error {
 					path := selected
 					go func() {
 						if err := openHTML(path); err != nil {
-							app.QueueUpdateDraw(func() { footer.SetText(err.Error()) })
+							app.QueueUpdateDraw(func() { footer.SetText(tview.Escape(err.Error())) })
 						}
 					}()
 				}
@@ -188,5 +219,5 @@ func browse(root string) error {
 		}
 		return event
 	})
-	return app.SetRoot(layout, true).SetFocus(tree).EnableMouse(true).Run()
+	return app.SetRoot(layout, true).SetFocus(tree).EnableMouse(true), nil
 }

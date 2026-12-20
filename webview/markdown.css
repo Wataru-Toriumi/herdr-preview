@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+  --accent: #64d9ce;
+  --line: #303e50;
+  --panel: #18212d;
+  color: #d0dbe9;
+  background: #111820;
+  font: 16px/1.75 system-ui, sans-serif;
+}
+
+body {
+  max-width: 48rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: #f3f7ff;
+  margin: 1.5em 0 .6em;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+h1 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -.025em;
+  padding-bottom: .4em;
+  border-bottom: 1px solid var(--line);
+}
+h2 { font-size: 1.35rem; margin-top: 1.25em; }
+h2::before {
+  content: "";
+  display: inline-block;
+  width: .22em;
+  height: .95em;
+  margin-right: .5em;
+  vertical-align: -.08em;
+  border-radius: 2px;
+  background: var(--accent);
+}
+h3 { font-size: 1.15rem; color: #9ac5ff; }
+h4, h5, h6 { font-size: 1rem; color: #b9c9df; }
+strong { color: #f3f7ff; }
+a { color: #8fc1ff; text-underline-offset: .2em; }
+hr { margin: 2em 0; border: 0; border-top: 1px solid var(--line); }
+img, svg { max-width: 100%; }
+ul, ol { padding-left: 1.6em; }
+li + li { margin-top: .25em; }
+li::marker { color: var(--accent); }
+li:has(> input[type="checkbox"]:first-child, > p:first-child > input[type="checkbox"]:first-child) {
+  list-style: none;
+}
+input[type="checkbox"] { margin-left: -1.55em; accent-color: var(--accent); }
+
+blockquote {
+  margin: 1.25em 0;
+  padding: .7em 1em;
+  border-left: 3px solid var(--accent);
+  background: #16282f;
+  color: #bde0e3;
+}
+body > :first-child, blockquote > :first-child { margin-top: 0; }
+body > :last-child, blockquote > :last-child { margin-bottom: 0; }
+
+code {
+  font: .94em/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: #ffd392;
+  background: #302b28;
+  border-radius: .3em;
+  padding: .15em .4em;
+}
+pre, .herdr-diagram, table {
+  margin: 1.25em 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+}
+/* The image preview only scrolls vertically. Wrap long lines inside the pane. */
+pre { padding: 1em; font-size: 1rem; white-space: pre-wrap; tab-size: 4; }
+pre code { display: block; color: #d6e6fb; background: none; padding: 0; }
+.herdr-diagram {
+  text-align: center;
+  padding: clamp(.4rem, 2vw, 1.25rem);
+  background-image: radial-gradient(#304051 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.herdr-diagram svg { display: block; margin: auto; }
+
+table {
+  width: 100%;
+  margin-top: 1em;
+  border-spacing: 0;
+  overflow: hidden;
+  font-size: .95em;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  padding: .48em clamp(.5rem, 2vw, 1rem);
+  text-align: start;
+  vertical-align: top;
+}
+th { color: #a4e9e5; background: #20313e; }
+td { border-top: 1px solid var(--line); }
+tbody tr:nth-child(even) { background: #151e29; }

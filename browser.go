@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/glamour"
+	"github.com/charmbracelet/glamour/ansi"
+	"github.com/charmbracelet/glamour/styles"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -31,11 +33,33 @@ func (v *documentView) Draw(screen tcell.Screen) {
 	v.TextView.Draw(screen)
 }
 
+// Keep Glamour's list, table and syntax rendering, using the pane's palette.
+func markdownStyle() ansi.StyleConfig {
+	style := styles.DarkStyleConfig
+	body, muted, bright := "#d0dbe9", "#a7bbd4", "#f3f7ff"
+	mint, blue, gold := "#64d9ce", "#9ac5ff", "#ffd392"
+	title := "#a4f4e8"
+	margin := uint(1)
+	style.Document.Margin = &margin
+	style.Document.Color = &body
+	style.H1.Prefix, style.H1.Color, style.H1.BackgroundColor = "◆ ", &title, nil
+	style.H2.Prefix, style.H2.Color = "▌ ", &mint
+	style.H3.Prefix, style.H3.Color = "› ", &blue
+	style.Heading.Color, style.H6.Color = &muted, &muted
+	style.Strong.Color = &bright
+	style.BlockQuote.Color = &muted
+	style.Link.Color, style.LinkText.Color = &blue, &mint
+	style.Image.Color, style.ImageText.Color = &blue, &muted
+	style.Code.Color, style.Code.BackgroundColor = &gold, nil
+	style.CodeBlock.Margin = &margin
+	return style
+}
+
 func (v *documentView) render(width int) {
 	if v.doc.page != nil {
 		v.SetText(renderHTML(v.doc.page, width))
 	} else if v.doc.markdown != "" {
-		renderer, err := glamour.NewTermRenderer(glamour.WithStandardStyle("dark"), glamour.WithWordWrap(max(width, 16)))
+		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(markdownStyle()), glamour.WithWordWrap(max(width, 16)))
 		if err == nil {
 			var rendered string
 			rendered, err = renderer.Render(v.doc.markdown)

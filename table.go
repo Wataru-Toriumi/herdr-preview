@@ -29,7 +29,7 @@ func (r *htmlRenderer) table(n *html.Node) {
 			continue
 		}
 		if node.Data == "caption" {
-			r.text(plainText(node), "[::b]")
+			r.text(plainText(node), muted)
 			r.gap(1)
 			continue
 		}
@@ -105,9 +105,11 @@ func (r *htmlRenderer) table(n *html.Node) {
 			lines[i] = wrapText(cell, widths[i])
 			height = max(height, len(lines[i]))
 		}
-		style := reset
+		style := "[#d0dbe9:#18212d]"
 		if row.header {
-			style = "[#a1eee5:#1e3543:b]"
+			style = "[#a4e9e5:#20313e:b]"
+		} else if j%2 == 0 {
+			style = "[#d0dbe9:#151e29]"
 		}
 		for y := 0; y < height; y++ {
 			r.gap(1)

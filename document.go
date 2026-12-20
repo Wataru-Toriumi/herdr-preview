@@ -9,8 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	md "github.com/JohannesKaufmann/html-to-markdown"
-	"github.com/JohannesKaufmann/html-to-markdown/plugin"
+	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
 )
 
@@ -21,30 +20,35 @@ func isHTML(path string) bool {
 	return ext == ".html" || ext == ".htm"
 }
 
-func readDocument(path string) (string, error) {
+type document struct {
+	markdown string
+	page     *html.Node
+}
+
+func readDocument(path string) (document, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".html", ".htm", ".md", ".markdown", ".mdown", ".mkd":
 	default:
-		return "", errors.New("HTML または Markdown ファイルを選んでください。")
+		return document{}, errors.New("HTML または Markdown ファイルを選んでください。")
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return "", err
+		return document{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return "", errors.New("通常のファイルを選んでください。")
+		return document{}, errors.New("通常のファイルを選んでください。")
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return "", err
+		return document{}, err
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
 	if err != nil {
-		return "", err
+		return document{}, err
 	}
 	if len(data) > maxBytes {
-		return "", errors.New("1 MiB を超えるファイルはペインに表示できません。")
+		return document{}, errors.New("1 MiB を超えるファイルはペインに表示できません。")
 	}
 	data = bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
 	if isHTML(path) {
@@ -52,17 +56,14 @@ func readDocument(path string) (string, error) {
 		if !utf8.Valid(data) {
 			reader, err = charset.NewReader(reader, "")
 			if err != nil {
-				return "", err
+				return document{}, err
 			}
 		}
-		converter := md.NewConverter("", true, nil)
-		converter.Use(plugin.GitHubFlavored())
-		converter.Remove("head", "script", "style", "template", "noscript")
-		markdown, err := converter.ConvertReader(reader)
-		return markdown.String(), err
+		page, err := html.Parse(reader)
+		return document{page: page}, err
 	}
 	if !utf8.Valid(data) {
-		return "", errors.New("Markdown ファイルは UTF-8 で保存してください。")
+		return document{}, errors.New("Markdown ファイルは UTF-8 で保存してください。")
 	}
-	return string(data), nil
+	return document{markdown: string(data)}, nil
 }

@@ -15,10 +15,11 @@ func TestHTMLPreview(t *testing.T) {
 	if err := os.WriteFile(path, []byte(html), 0600); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := readDocument(path)
+	file, err := readDocument(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	doc := renderHTML(file.page, 60)
 	if strings.Contains(doc, "hidden") || !strings.Contains(doc, "見出し") || !strings.Contains(doc, "項目") || !strings.Contains(doc, "値") {
 		t.Fatalf("unexpected preview: %q", doc)
 	}

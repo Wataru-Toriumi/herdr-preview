@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>検証ページ</title>
+<style>body { font-family: sans-serif; }</style>
+<h1>リリースレポート</h1>
+<p><strong>Herdr Preview</strong> の検証結果です。対象は <code>v0.2.0</code> です。</p>
+<h2>チェック項目</h2>
+<table>
+  <thead><tr><th>ページ</th><th>パス</th><th>状態</th></tr></thead>
+  <tbody>
+    <tr><td>トップページ</td><td>/</td><td>公開済み</td></tr>
+    <tr><td>導入ガイド</td><td>/docs/getting-started/</td><td>確認中</td></tr>
+    <tr><td>更新履歴</td><td>/releases/</td><td>公開済み</td></tr>
+  </tbody>
+</table>
+<blockquote>幅の狭いペインでは、表の列幅が自動で変わります。</blockquote>
+<h2>動作確認</h2>
+<ol>
+  <li><a href="/docs/">ガイド</a> を開き、<mark>手順</mark> を確認します。</li>
+  <li><kbd>f</kbd> キーでプレビューを広げます。</li>
+</ol>
+<pre><code>go test ./...
+go build -o herdr-preview .</code></pre>
+<script>console.log("hidden")</script>
+</html>

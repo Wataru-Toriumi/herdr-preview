@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"net/url"
@@ -14,20 +15,14 @@ import (
 	"github.com/yuin/goldmark/extension"
 )
 
+//go:embed webview/markdown.css
+var markdownCSS string
+
 func markdownPage(path, text string) (*bytes.Buffer, error) {
 	var buf bytes.Buffer
 	base := url.URL{Scheme: "file", Path: filepath.Dir(path) + "/"}
-	fmt.Fprintf(&buf, `<!doctype html><html lang="ja"><meta charset="utf-8"><base href="%s">
-<style>
-:root{color:#172942;background:#fff;font:16px/1.8 system-ui,sans-serif}
-body{max-width:880px;margin:40px auto;padding:0 6vw;overflow-wrap:anywhere}
-h1,h2{border-bottom:1px solid #d8e0eb;padding-bottom:.3em}
-a{color:#1464bc}img,svg{max-width:100%%}pre,.herdr-diagram{overflow:auto;padding:1em;border-radius:10px;background:#f5f8fc}
-code{background:#eff3f8;padding:.2em;border-radius:4px}pre code{background:none;padding:0}
-blockquote{border-left:4px solid #20988e;margin-left:0;padding-left:1em;color:#48637b}
-table{border-collapse:collapse}td,th{padding:6px 14px;border:1px solid #d8e0eb}th{background:#f5f8fc}
-.herdr-diagram{text-align:center}
-</style><body>`, base.String())
+	fmt.Fprintf(&buf, `<!doctype html><html lang="ja" data-herdr-markdown>
+<meta charset="utf-8"><base href="%s"><style>%s</style><body>`, base.String(), markdownCSS)
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
 	if err := md.Convert([]byte(text), &buf); err != nil {
 		return nil, err

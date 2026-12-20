@@ -20,13 +20,13 @@ macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `
 
 **拡大表示** · `f` でフォルダツリーを隠し、もう一度押すと元の幅に戻ります。
 
-![フォルダツリーを隠し、Mermaid のフローチャートをペインの幅いっぱいに拡大した画面](docs/images/kitty-expanded.png)
+![フォルダツリーを隠し、広いペインの中央に Mermaid 図と表を表示](docs/images/kitty-expanded.png)
 
 ### テキスト表示
 
-**Markdown** · `docs/guide.md`
+**Markdown** · [`docs/mermaid.md`](docs/mermaid.md)
 
-![左のフォルダツリーで選んだ guide.md の見出し、番号付きリスト、表が右のペインに表示されている](docs/images/herdr-markdown.png)
+![右のペインに Markdown の見出し、Mermaid の定義文、キー操作の表、引用を色分けして表示](docs/images/herdr-markdown.png)
 
 **HTML** · [`testdata/report.html`](testdata/report.html)（端末シミュレーションでの表示例）
 

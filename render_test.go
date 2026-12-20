@@ -8,16 +8,60 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
 	"github.com/chromedp/chromedp"
 )
 
-func TestChromePreview(t *testing.T) {
+func testBrowser(t *testing.T) context.Context {
+	t.Helper()
 	if os.Getenv("HERDR_PREVIEW_TEST_CHROME") != "1" {
 		t.Skip("set HERDR_PREVIEW_TEST_CHROME=1 to run with local Chrome")
 	}
+	ctx, stop := chromedp.NewContext(context.Background())
+	t.Cleanup(stop)
+	if err := chromedp.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	return ctx
+}
+
+func TestChromeMarkdownLayout(t *testing.T) {
+	ctx := testBrowser(t)
+	long := strings.Repeat("abcdefgh", 20)
+	doc := document{markdown: "# 見出し\n\n~~~go\n" + long + "\n~~~\n\n" +
+		"| 項目 | 値 |\n| --- | ---: |\n| " + long + " | 123 |\n\n> 引用"}
+	err := withPageSource(filepath.Join(t.TempDir(), "例.md"), doc, func(source string) error {
+		for i, width := range []int{320, 1200} {
+			if _, err := capturePage(ctx, source, viewport{width: width, height: 600}, i == 0); err != nil {
+				return err
+			}
+			var fits bool
+			err := chromedp.Run(ctx, chromedp.Evaluate(`
+				document.documentElement.scrollWidth <= innerWidth &&
+				['pre code', 'table', 'blockquote'].every(selector => {
+					const node = document.querySelector(selector);
+					return node.scrollWidth <= node.clientWidth;
+				}) && getComputedStyle(document.querySelector('td:last-child')).textAlign === 'right'
+			`, &fits))
+			if err != nil {
+				return err
+			}
+			if !fits {
+				t.Errorf("Markdown content overflowed or lost column alignment at width %d", width)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestChromePreview(t *testing.T) {
+	ctx := testBrowser(t)
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
@@ -33,11 +77,6 @@ func TestChromePreview(t *testing.T) {
 	}
 	css := "body { margin:0; height:800px; background:linear-gradient(red 50%, blue 50%); }"
 	if err := os.WriteFile(filepath.Join(root, "local.css"), []byte(css), 0600); err != nil {
-		t.Fatal(err)
-	}
-	ctx, stop := chromedp.NewContext(context.Background())
-	defer stop()
-	if err := chromedp.Run(ctx); err != nil {
 		t.Fatal(err)
 	}
 	for _, v := range []viewport{{320, 200, 0}, {480, 240, 500}} {

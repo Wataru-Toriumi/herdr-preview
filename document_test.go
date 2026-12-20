@@ -7,7 +7,23 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/rivo/tview"
 )
+
+func TestMarkdownTextPreview(t *testing.T) {
+	v := &documentView{TextView: tview.NewTextView().SetDynamicColors(true)}
+	v.doc.markdown = "# 使い方\n\n## 確認\n\n**Enter** で開く\n\n> `Esc` で閉じる"
+	for _, width := range []int{24, 80} {
+		v.render(width)
+		text := v.GetText(true)
+		for _, want := range []string{"◆ 使い方", "▌ 確認", "Enter", "Esc", "閉じる"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("missing %q at width %d in %q", want, width, text)
+			}
+		}
+	}
+}
 
 func TestHTMLPreview(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "日本 語.HTM")

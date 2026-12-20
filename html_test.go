@@ -36,6 +36,47 @@ func TestHTMLContent(t *testing.T) {
 	}
 }
 
+func TestHTMLInlineBrackets(t *testing.T) {
+	body := `<p>[<span>ERROR</span>] Failed <strong>[re<span>d]</span></strong> [<em>OK</em>]</p>`
+	got := renderTestHTML(t, body, 60)
+	plain := tview.NewTextView().SetDynamicColors(true).SetText(got).GetText(true)
+	if plain != "[ERROR] Failed [red] [OK]" {
+		t.Fatalf("inline text changed: %q", plain)
+	}
+}
+
+func TestHTMLBlockBoundaries(t *testing.T) {
+	body := `<table><tr><td><div>1</div>2</td></tr></table>
+		<blockquote>3<p>4</p>5<span>6</span><div hidden>7</div>8</blockquote>`
+	got := renderTestHTML(t, body, 60)
+	plain := tview.NewTextView().SetDynamicColors(true).SetText(got).GetText(true)
+	if !strings.Contains(plain, "│ 1 2 │") || !strings.Contains(plain, "▎ 3 4 568") {
+		t.Fatalf("incorrect block or inline boundaries: %q", plain)
+	}
+}
+
+func TestHTMLWrappedBrackets(t *testing.T) {
+	const text = "previousCollection[itemIndex];配列[red][0]"
+	for _, body := range []string{
+		"<pre>" + text + "</pre>",
+		"<table><tr><td>" + text + "</td></tr></table>",
+	} {
+		for width := 9; width <= 55; width++ {
+			got := renderTestHTML(t, body, width)
+			plain := tview.NewTextView().SetDynamicColors(true).SetText(got).GetText(true)
+			var joined strings.Builder
+			for _, line := range strings.Split(plain, "\n") {
+				if strings.HasPrefix(line, "│ ") {
+					joined.WriteString(strings.TrimRight(strings.TrimPrefix(line, "│ "), " │"))
+				}
+			}
+			if joined.String() != text {
+				t.Fatalf("text changed at width %d: %q", width, plain)
+			}
+		}
+	}
+}
+
 func TestHTMLTableWidths(t *testing.T) {
 	doc, err := readDocument("testdata/report.html")
 	if err != nil {

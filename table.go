@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/rivo/tview"
+	"github.com/rivo/uniseg"
 	"golang.org/x/net/html"
 )
 
@@ -45,12 +46,12 @@ func (r *htmlRenderer) table(n *html.Node) {
 			if c.Data == "th" && len(rows) == 0 {
 				row.header = true
 			}
-			cell := tview.Escape(strings.Join(strings.Fields(plainText(c)), " "))
+			cell := strings.Join(strings.Fields(plainText(c)), " ")
 			i := len(row.cells)
 			if i == len(widths) {
 				widths = append(widths, 2)
 			}
-			widths[i] = max(widths[i], tview.TaggedStringWidth(cell))
+			widths[i] = max(widths[i], uniseg.StringWidth(cell))
 			row.cells = append(row.cells, cell)
 		}
 		if len(row.cells) > 0 {
@@ -71,7 +72,7 @@ func (r *htmlRenderer) table(n *html.Node) {
 			if row.header {
 				style += "[#8ff4e4::b]"
 			}
-			r.write(style + strings.Join(row.cells, "  ·  ") + reset)
+			r.write(style + tview.Escape(strings.Join(row.cells, "  ·  ")) + reset)
 		}
 		return
 	}
@@ -101,7 +102,7 @@ func (r *htmlRenderer) table(n *html.Node) {
 		lines := make([][]string, len(widths))
 		height := 1
 		for i, cell := range row.cells {
-			lines[i] = tview.WordWrap(cell, widths[i])
+			lines[i] = wrapText(cell, widths[i])
 			height = max(height, len(lines[i]))
 		}
 		style := reset
@@ -116,7 +117,8 @@ func (r *htmlRenderer) table(n *html.Node) {
 				if y < len(lines[i]) {
 					cell = lines[i][y]
 				}
-				r.write(style + " " + cell + strings.Repeat(" ", max(0, w+1-tview.TaggedStringWidth(cell))) + reset + rule + "│")
+				padding := strings.Repeat(" ", max(0, w+1-uniseg.StringWidth(cell)))
+				r.write(style + " " + tview.Escape(cell) + padding + reset + rule + "│")
 			}
 			r.write(reset)
 		}

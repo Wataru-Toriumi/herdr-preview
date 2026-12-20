@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/rivo/tview"
+	"github.com/rivo/uniseg"
 	"golang.org/x/net/html"
 )
 
@@ -20,16 +21,19 @@ const (
 )
 
 type htmlRenderer struct {
-	out    strings.Builder
-	width  int
-	breaks int // Defer block margins so adjacent margins collapse.
-	space  bool
-	indent int
+	out     strings.Builder
+	pending strings.Builder
+	style   string
+	width   int
+	breaks  int // Defer block margins so adjacent margins collapse.
+	space   bool
+	indent  int
 }
 
 func renderHTML(page *html.Node, width int) string {
 	r := htmlRenderer{width: max(width, 1)}
 	r.visit(page, "")
+	r.flushText()
 	if r.out.Len() == 0 {
 		return "表示する内容がありません。"
 	}
@@ -67,11 +71,17 @@ func clean(s string) string {
 }
 
 func (r *htmlRenderer) gap(n int) {
+	r.flushText()
 	r.breaks = max(r.breaks, n)
 	r.space = false
 }
 
 func (r *htmlRenderer) write(tagged string) {
+	r.flushText()
+	r.emit(tagged)
+}
+
+func (r *htmlRenderer) emit(tagged string) {
 	if r.breaks > 0 && r.out.Len() > 0 {
 		r.out.WriteString(strings.Repeat("\n", r.breaks))
 		r.out.WriteString(strings.Repeat(" ", r.indent))
@@ -84,7 +94,21 @@ func (r *htmlRenderer) write(tagged string) {
 }
 
 func (r *htmlRenderer) text(s, style string) {
-	s = clean(s)
+	// Adjacent inline nodes can form a tview tag, e.g. [<span>ERROR</span>].
+	// Escape the whole run once its style or block changes.
+	if style != r.style {
+		r.flushText()
+		r.style = style
+	}
+	r.pending.WriteString(s)
+}
+
+func (r *htmlRenderer) flushText() {
+	if r.pending.Len() == 0 {
+		return
+	}
+	s := clean(r.pending.String())
+	r.pending.Reset()
 	trim := strings.TrimSpace(s)
 	if trim == "" {
 		r.space = r.space || len(s) > 0
@@ -92,10 +116,10 @@ func (r *htmlRenderer) text(s, style string) {
 	}
 	r.space = r.space || !strings.HasPrefix(s, trim)
 	content := tview.Escape(strings.Join(strings.Fields(trim), " "))
-	if style != "" {
-		content = style + content + reset
+	if r.style != "" {
+		content = r.style + content + reset
 	}
-	r.write(content)
+	r.emit(content)
 	r.space = !strings.HasSuffix(s, trim)
 }
 
@@ -247,6 +271,7 @@ func (r *htmlRenderer) list(n *html.Node, style string) {
 		old := r.indent
 		r.indent = min(old+2, r.width/3, 16)
 		r.children(c, style)
+		r.flushText()
 		r.indent = old
 	}
 	r.gap(margin)
@@ -263,10 +288,16 @@ func plainText(n *html.Node) string {
 		if c.Type == html.TextNode {
 			b.WriteString(c.Data)
 		}
-		if c.Type == html.ElementNode {
+		if c.Type == html.ElementNode && c != n {
 			switch c.Data {
-			case "br", "p", "div", "li":
+			case "br", "hr":
 				b.WriteByte('\n')
+			case "p", "div", "li", "ul", "ol", "dl", "dt", "dd", "pre", "blockquote",
+				"table", "tr", "td", "th", "caption", "h1", "h2", "h3", "h4", "h5", "h6",
+				"section", "article", "header", "footer", "nav", "aside", "main", "figure", "figcaption",
+				"address", "details", "summary", "fieldset", "legend":
+				b.WriteByte('\n')
+				defer b.WriteByte('\n')
 			case "img":
 				alt, _ := attr(c, "alt")
 				b.WriteString(alt)
@@ -280,6 +311,31 @@ func plainText(n *html.Node) string {
 	return clean(b.String())
 }
 
+// Wrap literal text before adding tview escapes. A line break inside an
+// escape sequence would turn its extra bracket into visible content.
+func wrapText(text string, width int) []string {
+	var lines []string
+	start, used := 0, 0
+	lastBreak, breakWidth := 0, 0
+	clusters := uniseg.NewGraphemes(text)
+	for clusters.Next() {
+		from, to := clusters.Positions()
+		if used+clusters.Width() > width {
+			if lastBreak <= start || used-breakWidth+clusters.Width() > width {
+				lastBreak, breakWidth = from, used
+			}
+			lines = append(lines, text[start:lastBreak])
+			start = lastBreak
+			used -= breakWidth
+		}
+		used += clusters.Width()
+		if clusters.LineBreak() == uniseg.LineCanBreak {
+			lastBreak, breakWidth = to, used
+		}
+	}
+	return append(lines, text[start:])
+}
+
 func (r *htmlRenderer) panel(n *html.Node) {
 	value := plainText(n)
 	bar, style := accent+"▎ ", "[#c0ccdf::i]"
@@ -290,9 +346,9 @@ func (r *htmlRenderer) panel(n *html.Node) {
 		value = strings.Join(strings.Fields(value), " ")
 	}
 	for _, line := range strings.Split(strings.Trim(value, "\n"), "\n") {
-		for _, part := range tview.WordWrap(tview.Escape(line), max(2, r.width-r.indent-2)) {
+		for _, part := range wrapText(line, max(2, r.width-r.indent-2)) {
 			r.gap(1)
-			r.write(bar + style + part + reset)
+			r.write(bar + style + tview.Escape(part) + reset)
 		}
 	}
 }

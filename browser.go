@@ -115,14 +115,16 @@ func openHTML(path string) error {
 func browse(root string) error {
 	var window webViewWindow
 	defer window.close()
-	app, err := newBrowser(root, &window)
+	var images inlinePreview
+	defer images.reset()
+	app, err := newBrowser(root, &window, &images)
 	if err != nil {
 		return err
 	}
 	return app.Run()
 }
 
-func newBrowser(root string, window *webViewWindow) (*tview.Application, error) {
+func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tview.Application, error) {
 	children, err := folderChildren(root)
 	if err != nil {
 		return nil, err
@@ -144,6 +146,14 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 	showKeys := func() {
 		help := keys
 		if preview.doc != (document{}) {
+			if images.enabled {
+				help = " [#64d9ce::b]i[-:-:-] テキスト " + help
+				if !images.visible {
+					help = " 画像を読み込み中… " + help
+				}
+			} else {
+				help = " [#64d9ce::b]i[-:-:-] 画像 " + help
+			}
 			help += " [#64d9ce::b]w[-:-:-] WebView"
 		}
 		if isHTML(selected) {
@@ -151,6 +161,15 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 		}
 		footer.SetText(help)
 	}
+	app.SetAfterDrawFunc(func(screen tcell.Screen) {
+		images.draw(screen, preview, selected, app, func(err error) {
+			if err != nil {
+				footer.SetText(tview.Escape("画像を表示できません: " + err.Error()))
+				return
+			}
+			showKeys()
+		})
+	})
 	tree.SetSelectedFunc(func(node *tview.TreeNode) {
 		item := node.GetReference().(entry)
 		if item.dir {
@@ -166,6 +185,7 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 			node.SetChildren(nodes).Expand()
 			return
 		}
+		images.reset()
 		selected = item.path
 		label, _ := filepath.Rel(root, selected)
 		preview.SetTitle(" " + tview.Escape(label) + " ")
@@ -184,8 +204,26 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 			app.SetFocus(tree)
 		}
 	}
+	app.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
+		if images.enabled && preview.InRect(event.Position()) {
+			switch action {
+			case tview.MouseScrollUp:
+				images.scroll(-90)
+				return nil, action
+			case tview.MouseScrollDown:
+				images.scroll(90)
+				return nil, action
+			}
+		}
+		return event, action
+	})
 	app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if images.enabled && preview.HasFocus() && images.handleKey(event) {
+			return nil
+		}
 		switch event.Key() {
+		case tcell.KeyCtrlC:
+			images.reset()
 		case tcell.KeyTab, tcell.KeyBacktab:
 			if expanded {
 				togglePane()
@@ -197,9 +235,19 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 			return nil
 		case tcell.KeyRune:
 			switch event.Rune() {
+			case 'i':
+				if preview.doc != (document{}) {
+					images.reset()
+					images.enabled = !images.enabled
+					if images.enabled {
+						app.SetFocus(preview)
+					}
+					showKeys()
+				}
 			case 'f':
 				togglePane()
 			case 'q':
+				images.reset()
 				app.Stop()
 			case 'r':
 				children, err := folderChildren(root)
@@ -210,6 +258,7 @@ func newBrowser(root string, window *webViewWindow) (*tview.Application, error) 
 					tree.SetCurrentNode(top)
 				}
 				if selected != "" {
+					images.reset()
 					preview.load(selected)
 					showKeys()
 				}

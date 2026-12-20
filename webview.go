@@ -52,32 +52,38 @@ func openWebView(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	source := path
-	if !isHTML(path) {
-		data, err := markdownPage(path, doc.markdown)
-		if err != nil {
-			return err
+	return withPageSource(path, doc, func(source string) error {
+		cmd := exec.CommandContext(ctx, python, "-I", filepath.Join(dir, "preview.py"), source, filepath.Base(path))
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("WebView を開けません。GUI 環境とセットアップを確認してください (%w)", err)
 		}
-		tmp, err := os.CreateTemp("", "herdr-preview-*.html")
-		if err != nil {
-			return err
-		}
-		source = tmp.Name()
-		defer os.Remove(source)
-		_, err = data.WriteTo(tmp)
-		closeErr := tmp.Close()
-		if err != nil {
-			return err
-		}
-		if closeErr != nil {
-			return closeErr
-		}
+		return nil
+	})
+}
+
+// Keep the generated page alive until the renderer has finished loading it.
+func withPageSource(path string, doc document, use func(string) error) error {
+	if isHTML(path) {
+		return use(path)
 	}
-	cmd := exec.CommandContext(ctx, python, "-I", filepath.Join(dir, "preview.py"), source, filepath.Base(path))
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("WebView を開けません。GUI 環境とセットアップを確認してください (%w)", err)
+	data, err := markdownPage(path, doc.markdown)
+	if err != nil {
+		return err
 	}
-	return nil
+	tmp, err := os.CreateTemp("", "herdr-preview-*.html")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = data.WriteTo(tmp)
+	closeErr := tmp.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return use(tmp.Name())
 }
 
 // Each plugin instance owns one optional helper. Stop it before replacing

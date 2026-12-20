@@ -2,3 +2,4 @@
 
 /webview/.venv/
 /webview/__pycache__/
+/webview/node_modules/

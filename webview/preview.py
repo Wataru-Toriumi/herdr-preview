@@ -1,4 +1,5 @@
 """Local, read-only preview. The page has no Python bridge."""
+import json
 from pathlib import Path
 import sys
 
@@ -24,7 +25,10 @@ class PreviewPage(QWebEnginePage):
 
 # Run only the bundled renderer in an isolated JS world. Keep invalid diagrams
 # as readable source and let other diagrams on the page render independently.
-RENDER = Path(__file__).with_name("mermaid.js").read_text(encoding="utf8")
+ROOT = Path(__file__).parent
+CSS = (ROOT / "document.css").read_text(encoding="utf8")
+PREPARE = (ROOT / "prepare.js").read_text(encoding="utf8") + "(" + json.dumps(CSS) + ")"
+RENDER = (ROOT / "mermaid.js").read_text(encoding="utf8")
 
 
 def preview(source):
@@ -54,7 +58,7 @@ def preview(source):
                 bundle = Path(sys.prefix) / "mermaid.min.js"
                 page.runJavaScript(bundle.read_text(encoding="utf8") + RENDER, world)
 
-        page.runJavaScript("!!document.querySelector('pre.mermaid, div.mermaid, pre > code.language-mermaid')", world, draw)
+        page.runJavaScript(PREPARE, world, draw)
 
     page.loadFinished.connect(render)
     view.load(QUrl.fromLocalFile(page.source))

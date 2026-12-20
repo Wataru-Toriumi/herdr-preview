@@ -45,6 +45,29 @@ func TestHTMLInlineBrackets(t *testing.T) {
 	}
 }
 
+func TestHTMLUnderlineEndsWithLink(t *testing.T) {
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	view := tview.NewTextView().SetDynamicColors(true)
+	view.SetRect(0, 0, 40, 3)
+	view.SetText(renderTestHTML(t, `<a href="link">link</a> after`, 40))
+	view.Draw(screen)
+	for _, tc := range []struct {
+		x          int
+		ch         rune
+		underlined bool
+	}{{0, 'l', true}, {5, 'a', false}} {
+		ch, _, style, _ := screen.GetContent(tc.x, 0)
+		underlined := style != style.Underline(false)
+		if ch != tc.ch || underlined != tc.underlined {
+			t.Errorf("unexpected character or underline at column %d: %q (%v)", tc.x, ch, style)
+		}
+	}
+}
+
 func TestHTMLBlockBoundaries(t *testing.T) {
 	body := `<table><tr><td><div>1</div>2</td></tr></table>
 		<blockquote>3<p>4</p>5<span>6</span><div hidden>7</div>8</blockquote>`

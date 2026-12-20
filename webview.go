@@ -15,14 +15,14 @@ import (
 	"github.com/yuin/goldmark/extension"
 )
 
-//go:embed webview/markdown.css
-var markdownCSS string
+//go:embed webview/document.css
+var documentCSS string
 
 func markdownPage(path, text string) (*bytes.Buffer, error) {
 	var buf bytes.Buffer
 	base := url.URL{Scheme: "file", Path: filepath.Dir(path) + "/"}
 	fmt.Fprintf(&buf, `<!doctype html><html lang="ja" data-herdr-markdown>
-<meta charset="utf-8"><base href="%s"><style>%s</style><body>`, base.String(), markdownCSS)
+<meta charset="utf-8"><base href="%s"><style>%s</style><body>`, base.String(), documentCSS)
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
 	if err := md.Convert([]byte(text), &buf); err != nil {
 		return nil, err

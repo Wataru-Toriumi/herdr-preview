@@ -100,3 +100,50 @@ func TestChromePreview(t *testing.T) {
 		t.Error("preview loaded external resources")
 	}
 }
+
+func TestChromeHTMLTheme(t *testing.T) {
+	ctx := testBrowser(t)
+	report, err := filepath.Abs("testdata/report.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, width := range []int{320, 1200} {
+		if _, err := capturePage(ctx, report, viewport{width: width, height: 600}, i == 0); err != nil {
+			t.Fatal(err)
+		}
+		var fits bool
+		err := chromedp.Run(ctx, chromedp.Evaluate(`
+			getComputedStyle(document.documentElement).colorScheme === 'dark' &&
+			document.documentElement.scrollWidth <= innerWidth &&
+			getComputedStyle(document.querySelector('kbd')).borderBottomWidth !== '0px'
+		`, &fits))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !fits {
+			t.Errorf("expected themed HTML to fit the %dpx viewport", width)
+		}
+	}
+
+	for _, body := range []string{
+		`<style>body {color: navy}</style>`,
+		`<link rel="stylesheet" href="missing.css">`,
+		`<p style="color: navy">Text</p>`,
+		`<body bgcolor="white">`,
+	} {
+		path := filepath.Join(t.TempDir(), "styled.html")
+		if err := os.WriteFile(path, []byte("<!doctype html>"+body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := capturePage(ctx, path, viewport{width: 480, height: 300}, true); err != nil {
+			t.Fatal(err)
+		}
+		var themed bool
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.hasAttribute('data-herdr-html')`, &themed)); err != nil {
+			t.Fatal(err)
+		}
+		if themed {
+			t.Errorf("overrode page styling for %s", body)
+		}
+	}
+}

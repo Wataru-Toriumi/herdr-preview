@@ -1,7 +1,7 @@
 ;(async () => {
   const nodes = document.querySelectorAll('pre.mermaid, div.mermaid, pre > code.language-mermaid');
   const options = {startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true};
-  if (document.documentElement.hasAttribute('data-herdr-markdown')) {
+  if (document.documentElement.matches('[data-herdr-markdown], [data-herdr-html]')) {
     options.theme = 'base';
     options.themeVariables = {
       darkMode: true, background: '#18212d', fontFamily: 'system-ui, sans-serif',

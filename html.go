@@ -16,8 +16,8 @@ import (
 const (
 	reset  = "[-:-:-]"
 	accent = "[#64d9ce]"
-	muted  = "[#8a9cb6]"
-	rule   = "[#526581]"
+	muted  = "[#a7bbd4]"
+	rule   = "[#50637a]"
 )
 
 type htmlRenderer struct {
@@ -118,6 +118,11 @@ func (r *htmlRenderer) flushText() {
 	content := tview.Escape(strings.Join(strings.Fields(trim), " "))
 	if r.style != "" {
 		content = r.style + content + reset
+		// tcell tracks underline style separately from the attribute mask.
+		// A normal tview reset alone leaves subsequent text underlined.
+		if strings.Contains(r.style, "::u]") {
+			content += "[::U]"
+		}
 	}
 	r.emit(content)
 	r.space = !strings.HasSuffix(s, trim)
@@ -142,24 +147,30 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		r.gap(2)
 		switch n.Data {
 		case "h1":
-			r.write("[#102234:#64d9ce:b] ◆ " + reset + " ")
-			style = "[#8ff4e4::b]"
+			r.write(accent + "◆ " + reset)
+			style = "[#a4f4e8::b]"
 		case "h2":
 			r.write(accent + "▌ " + reset)
-			style = "[#90bcff::b]"
+			style = "[#64d9ce::b]"
+		case "h3":
+			r.write("[#9ac5ff]› " + reset)
+			style = "[#9ac5ff::b]"
 		default:
-			style = "[#cfb0ff::b]"
+			style = "[#b9c9df::b]"
 		}
 		r.children(n, style)
 		r.gap(1)
 		return
 	case "p", "article", "section", "header", "footer", "figure", "dl":
 		margin = 2
-	case "div", "nav", "main", "aside", "address", "summary", "details", "dd":
+	case "div", "nav", "main", "aside", "address", "details", "fieldset":
 		margin = 1
-	case "dt":
+	case "dt", "summary", "legend":
 		margin = 1
-		style += "[::b]"
+		style += "[#a4e9e5::b]"
+	case "dd":
+		margin = 1
+		style += muted
 	case "br":
 		r.gap(1)
 		return
@@ -177,13 +188,15 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 	case "u", "ins":
 		style += "[::u]"
 	case "mark":
-		style += "[#201c15:#ffce78:b]"
-	case "kbd", "code", "samp":
-		style += "[#ffcc8a:#302b30]"
+		style += "[#ffe3a3:#503d23:b]"
+	case "kbd":
+		style += "[#e4eefc:#253244:b]"
+	case "code", "samp", "var":
+		style += "[#ffd392:#302b28]"
 	case "a":
 		href, _ := attr(n, "href")
 		if href != "" {
-			r.children(n, style+"[#81bcff::u]")
+			r.children(n, style+"[#8fc1ff::u]")
 			if !strings.HasPrefix(href, "data:") && !strings.HasPrefix(href, "javascript:") && href != plainText(n) {
 				r.text(" ("+href+")", muted)
 			}
@@ -211,7 +224,10 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 			r.text("▧ "+alt, muted)
 		}
 		return
-	case "figcaption", "small":
+	case "figcaption":
+		margin = 1
+		style += muted
+	case "small":
 		style += muted
 	case "blockquote", "pre":
 		r.gap(2)
@@ -338,9 +354,9 @@ func wrapText(text string, width int) []string {
 
 func (r *htmlRenderer) panel(n *html.Node) {
 	value := plainText(n)
-	bar, style := accent+"▎ ", "[#c0ccdf::i]"
+	bar, style := accent+"▎ ", "[#bde0e3:#16282f]"
 	if n.Data == "pre" {
-		bar, style = rule+"│ ", "[#ffcc8a:#202737]"
+		bar, style = rule+"│ ", "[#d6e6fb:#18212d]"
 		value = strings.ReplaceAll(value, "\t", "    ")
 	} else {
 		value = strings.Join(strings.Fields(value), " ")

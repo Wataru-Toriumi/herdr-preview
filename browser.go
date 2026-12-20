@@ -57,7 +57,7 @@ func markdownStyle() ansi.StyleConfig {
 
 func (v *documentView) render(width int) {
 	if v.doc.page != nil {
-		v.SetText(renderHTML(v.doc.page, width))
+		v.SetText("\n" + renderHTML(v.doc.page, width))
 	} else if v.doc.markdown != "" {
 		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(markdownStyle()), glamour.WithWordWrap(max(width, 16)))
 		if err == nil {

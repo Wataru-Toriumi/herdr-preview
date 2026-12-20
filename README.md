@@ -4,6 +4,8 @@ Herdr のワークスペースをフォルダツリーでたどり、選んだ M
 
 通常はテキストで表示し、画像には代替テキストを使います。ファイルを開いて `i` を押すと、ローカルの CSS や画像、Mermaid 図を含むページを同じペインで確認できます。`w` で別ウィンドウの WebView を開けます。JavaScript が必要な HTML は `b` でブラウザに送れます。
 
+画像表示と WebView では、スタイル指定のない HTML に Markdown と共通のダークテーマを適用します。`<style>`、スタイルシートへのリンク、`style` 属性などがあるページでは、元のデザインを優先します。HTML ファイル自体は書き換えません。
+
 ## スクリーンショット
 
 ### ペイン内の画像表示（Kitty Graphics）
@@ -16,7 +18,7 @@ macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `
 
 **HTML** · [`testdata/report.html`](testdata/report.html)
 
-![右のペインに HTML のリリースレポートを表示。表、リンク、黄色で強調した手順が見える](docs/images/kitty-html.png)
+![右のペインにダークテーマのリリースレポートを表示。行ごとに背景色が変わる表、引用、キー名、コードが並ぶ](docs/images/kitty-html.png)
 
 **拡大表示** · `f` でフォルダツリーを隠し、もう一度押すと元の幅に戻ります。
 
@@ -28,7 +30,7 @@ macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `
 
 ![右のペインに Markdown の見出し、Mermaid の定義文、キー操作の表、引用を色分けして表示](docs/images/herdr-markdown.png)
 
-**HTML** · [`testdata/report.html`](testdata/report.html)（端末シミュレーションでの表示例）
+**HTML** · [`testdata/report.html`](testdata/report.html)
 
 ![右のペインに見出し、状態の表、引用、リンク、コードを色分けして表示](docs/images/html-pane.png)
 

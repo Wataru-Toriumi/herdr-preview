@@ -34,7 +34,8 @@ class TestPreview(unittest.TestCase):
                 view.page().runJavaScript("""
                   [document.querySelectorAll('.herdr-diagram svg').length,
                    document.querySelector('pre.mermaid')?.textContent,
-                   getComputedStyle(document.body).color,document.images[0]?.naturalWidth].join('|')
+                   document.body && getComputedStyle(document.body).color,
+                   document.images[0]?.naturalWidth].join('|')
                 """, 1, results.append)
                 if results and results[-1].startswith('2|'):
                     break

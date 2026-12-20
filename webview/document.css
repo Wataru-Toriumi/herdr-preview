@@ -50,7 +50,9 @@ li::marker { color: var(--accent); }
 li:has(> input[type="checkbox"]:first-child, > p:first-child > input[type="checkbox"]:first-child) {
   list-style: none;
 }
-input[type="checkbox"] { margin-left: -1.55em; accent-color: var(--accent); }
+li > input[type="checkbox"]:first-child, li > p:first-child > input[type="checkbox"]:first-child {
+  margin-left: -1.55em;
+}
 
 blockquote {
   margin: 1.25em 0;
@@ -102,3 +104,36 @@ th, td {
 th { color: #a4e9e5; background: #20313e; }
 td { border-top: 1px solid var(--line); }
 tbody tr:nth-child(even) { background: #151e29; }
+
+/* HTML elements beyond the Markdown renderer's vocabulary. */
+mark {
+  color: #ffe3a3;
+  background: #503d23;
+  padding: .08em .25em;
+  border-radius: .2em;
+}
+kbd {
+  font: 600 .9em ui-monospace, monospace;
+  color: #e4eefc;
+  background: #253244;
+  padding: .12em .45em;
+  border: 1px solid #50637a;
+  border-bottom-width: 3px;
+  border-radius: .35em;
+}
+samp, var { color: #ffd392; }
+dt, summary, legend { font-weight: 600; color: #a4e9e5; }
+dd { margin: .25em 0 1em 1.25em; }
+figure { margin: 1.25em 0; }
+figcaption, caption, small { font-size: .9em; color: #a7bbd4; }
+caption { text-align: start; padding-bottom: .5em; }
+th[scope="row"], tfoot { background: #1d2937; }
+fieldset, details {
+  min-width: 0;
+  padding: .75em 1em;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+}
+summary { cursor: pointer; }
+input, select, textarea, button, video { max-width: 100%; box-sizing: border-box; }
+progress, meter, input { accent-color: var(--accent); }

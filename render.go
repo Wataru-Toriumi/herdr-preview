@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/chromedp/cdproto/emulation"
@@ -16,6 +17,9 @@ import (
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 )
+
+//go:embed webview/prepare.js
+var prepareDocument string
 
 //go:embed webview/mermaid.js
 var drawDiagrams string
@@ -35,9 +39,9 @@ func mermaidBundle() ([]byte, error) {
 	return nil, errors.New("Mermaid のセットアップが必要です（README 参照）")
 }
 
-func renderDiagrams(ctx context.Context) error {
+func preparePage(ctx context.Context) error {
 	var found bool
-	err := chromedp.Evaluate(`!!document.querySelector('pre.mermaid, div.mermaid, pre > code.language-mermaid')`, &found).Do(ctx)
+	err := chromedp.Evaluate(prepareDocument+"("+strconv.Quote(documentCSS)+")", &found).Do(ctx)
 	if err != nil || !found {
 		return err
 	}
@@ -82,7 +86,7 @@ func capturePage(ctx context.Context, source string, v viewport, first bool) (fr
 			emulation.SetScriptExecutionDisabled(true),
 			network.SetBlockedURLs([]string{"http://*", "https://*", "ws://*", "wss://*", "ftp://*"}),
 			chromedp.Navigate(target.String()),
-			chromedp.ActionFunc(renderDiagrams),
+			chromedp.ActionFunc(preparePage),
 		)
 	}
 	var result frame

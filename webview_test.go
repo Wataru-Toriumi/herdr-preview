@@ -13,7 +13,7 @@ func TestMarkdownPage(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<base href="file:///tmp/a%20%231/">`, `<code class="language-mermaid">`, "A--&gt;B", `src="photo.png"`,
-		"data-herdr-markdown", "<style>" + markdownCSS + "</style>",
+		"data-herdr-markdown", "<style>" + documentCSS + "</style>",
 	} {
 		if !strings.Contains(page.String(), want) {
 			t.Errorf("missing %s", want)

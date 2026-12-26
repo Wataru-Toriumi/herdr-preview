@@ -239,7 +239,7 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		return
 	case "table":
 		r.gap(2)
-		r.table(n)
+		r.table(parseTable(n))
 		r.gap(2)
 		return
 	}

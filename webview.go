@@ -6,10 +6,12 @@ import (
 
 	"github.com/chromedp/cdproto/target"
 	"github.com/chromedp/chromedp"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func openWebView(ctx context.Context, path string) error {
-	doc, err := readDocument(path)
+	doc, err := document.Read(path)
 	if err != nil {
 		return err
 	}
@@ -40,7 +42,7 @@ func newAppBrowser(ctx context.Context) (context.Context, context.CancelFunc) {
 	}
 }
 
-func showWindow(ctx context.Context, path string, doc document) error {
+func showWindow(ctx context.Context, path string, doc document.Content) error {
 	window, closed := context.WithCancel(ctx)
 	defer closed()
 	tab := chromedp.FromContext(ctx).Target

@@ -13,11 +13,13 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 // Each preview owns a fresh tab. Supply the generated HTML at the original
 // URL so relative stylesheets, images and <base> work without temporary files.
-func loadPreview(ctx context.Context, path string, doc document) error {
+func loadPreview(ctx context.Context, path string, doc document.Content) error {
 	data, err := previewHTML(path, doc)
 	if err != nil {
 		return err

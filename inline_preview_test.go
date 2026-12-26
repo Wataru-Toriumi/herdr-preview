@@ -79,7 +79,7 @@ func TestChromeInlinePreview(t *testing.T) {
 func TestInlineDrawRequests(t *testing.T) {
 	screen := previewScreen{tty: &previewTTY{}}
 	view := newDocumentView()
-	view.doc.markdown = "# example"
+	view.doc.Markdown = "# example"
 	// Leave the worker idle so the pending request can be inspected.
 	requests := make(chan viewport, 1)
 	p := inlinePreview{enabled: true, session: &imageSession{requests: requests}}

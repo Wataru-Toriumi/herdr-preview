@@ -9,11 +9,13 @@ import (
 	"testing"
 
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func TestMarkdownTextPreview(t *testing.T) {
 	v := &documentView{TextView: tview.NewTextView().SetDynamicColors(true)}
-	v.doc.markdown = "# 使い方\n\n## 確認\n\n**Enter** で開く\n\n> `Esc` で閉じる"
+	v.doc.Markdown = "# 使い方\n\n## 確認\n\n**Enter** で開く\n\n> `Esc` で閉じる"
 	for _, width := range []int{24, 80} {
 		v.render(width)
 		text := v.GetText(true)
@@ -31,11 +33,11 @@ func TestHTMLPreview(t *testing.T) {
 	if err := os.WriteFile(path, []byte(html), 0600); err != nil {
 		t.Fatal(err)
 	}
-	file, err := readDocument(path)
+	file, err := document.Read(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := renderHTML(file.page, 60)
+	doc := renderHTML(file.HTML, 60)
 	if strings.Contains(doc, "hidden") || !strings.Contains(doc, "見出し") || !strings.Contains(doc, "項目") || !strings.Contains(doc, "値") {
 		t.Fatalf("unexpected preview: %q", doc)
 	}

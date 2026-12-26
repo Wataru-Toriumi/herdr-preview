@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/chromedp/chromedp"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 // One headless Chrome tab serves all viewport requests for a document.
@@ -21,7 +23,7 @@ type imageResult struct {
 	err     error
 }
 
-func startImageSession(path string, doc document, deliver func(imageResult)) *imageSession {
+func startImageSession(path string, doc document.Content, deliver func(imageResult)) *imageSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &imageSession{cancel: cancel, requests: make(chan viewport, 1), done: make(chan struct{})}
 	go s.run(ctx, path, doc, deliver)
@@ -42,7 +44,7 @@ func (s *imageSession) request(v viewport) {
 	s.requests <- v
 }
 
-func (s *imageSession) run(ctx context.Context, path string, doc document, deliver func(imageResult)) {
+func (s *imageSession) run(ctx context.Context, path string, doc document.Content, deliver func(imageResult)) {
 	defer close(s.done)
 	// stop waits on this goroutine from the UI thread, so never wait for
 	// the UI to accept a result before releasing Chrome.

@@ -6,15 +6,17 @@ import (
 	"testing"
 
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func TestHTMLTableWidths(t *testing.T) {
-	doc, err := readDocument("testdata/report.html")
+	doc, err := document.Read("testdata/report.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for w := 25; w <= 100; w++ {
-		got := renderHTML(doc.page, w)
+		got := renderHTML(doc.HTML, w)
 		var tableWidth int
 		for _, line := range strings.Split(got, "\n") {
 			if strings.HasPrefix(line, rule+"╭") {
@@ -33,7 +35,7 @@ func TestHTMLTableWidths(t *testing.T) {
 			t.Fatalf("no grid at width %d", w)
 		}
 	}
-	for _, got := range []string{renderHTML(doc.page, 18), renderTestHTML(t, `<table><tr><td colspan="2">公開済み</td></tr></table>`, 70)} {
+	for _, got := range []string{renderHTML(doc.HTML, 18), renderTestHTML(t, `<table><tr><td colspan="2">公開済み</td></tr></table>`, 70)} {
 		if strings.Contains(got, "╭") || !strings.Contains(got, "公開済み") {
 			t.Fatal(got)
 		}

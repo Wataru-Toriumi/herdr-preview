@@ -7,12 +7,14 @@ import (
 	"github.com/charmbracelet/glamour"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 type documentView struct {
 	*tview.TextView
 	path          string
-	doc           document
+	doc           document.Content
 	renderedWidth int
 }
 
@@ -30,13 +32,13 @@ func (v *documentView) load(root, path string) {
 		label, _ := filepath.Rel(root, path)
 		v.SetTitle(" " + tview.Escape(label) + " ")
 	}
-	doc, err := readDocument(path)
+	doc, err := document.Read(path)
 	v.renderedWidth = 0
-	v.doc = document{}
+	v.doc = document.Content{}
 	switch {
 	case err != nil:
 		v.SetText(tview.Escape(err.Error()))
-	case doc.page == nil && strings.TrimSpace(doc.markdown) == "":
+	case doc.HTML == nil && strings.TrimSpace(doc.Markdown) == "":
 		v.SetText("表示する内容がありません。")
 	default:
 		v.doc = doc
@@ -45,7 +47,7 @@ func (v *documentView) load(root, path string) {
 }
 
 func (v *documentView) hasDocument() bool {
-	return v.doc != (document{})
+	return v.doc != (document.Content{})
 }
 
 // Render again when a pane resize changes line wrapping.
@@ -59,13 +61,13 @@ func (v *documentView) Draw(screen tcell.Screen) {
 }
 
 func (v *documentView) render(width int) {
-	if v.doc.page != nil {
-		v.SetText("\n" + renderHTML(v.doc.page, width))
-	} else if v.doc.markdown != "" {
+	if v.doc.HTML != nil {
+		v.SetText("\n" + renderHTML(v.doc.HTML, width))
+	} else if v.doc.Markdown != "" {
 		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(markdownStyle()), glamour.WithWordWrap(max(width, 16)))
 		if err == nil {
 			var rendered string
-			rendered, err = renderer.Render(v.doc.markdown)
+			rendered, err = renderer.Render(v.doc.Markdown)
 			if err == nil {
 				v.SetText(tview.TranslateANSI(tview.Escape(rendered)))
 			}

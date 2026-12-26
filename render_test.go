@@ -17,6 +17,8 @@ import (
 	"github.com/chromedp/cdproto/dom"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func testBrowser(t *testing.T) context.Context {
@@ -95,7 +97,7 @@ func checkWidth(t *testing.T, ctx context.Context, width int) {
 func TestChromeMarkdownLayout(t *testing.T) {
 	ctx := testBrowser(t)
 	long := strings.Repeat("abcdefgh", 20)
-	doc := document{markdown: "# 見出し\n\n~~~go\n" + long + "\n~~~\n\n" +
+	doc := document.Content{Markdown: "# 見出し\n\n~~~go\n" + long + "\n~~~\n\n" +
 		"| 項目 | 値 |\n| --- | ---: |\n| " + long + " | 123 |\n\n> 引用\n\n~~~mermaid\nflowchart LR\nA-->B\n~~~"}
 	if err := loadPreview(ctx, filepath.Join(t.TempDir(), "例 #1.md"), doc); err != nil {
 		t.Fatal(err)
@@ -134,7 +136,7 @@ func TestChromePreview(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "local.css"), []byte(style), 0600); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := readDocument(source)
+	doc, err := document.Read(source)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +171,7 @@ func TestChromeHTMLTheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := readDocument(report)
+	doc, err := document.Read(report)
 	if err != nil {
 		t.Fatal(err)
 	}

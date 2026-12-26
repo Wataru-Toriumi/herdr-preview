@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 // The UI can be inside reset when a frame arrives. Chrome must be able to
@@ -17,7 +19,7 @@ func TestChromeSessionStopDuringDelivery(t *testing.T) {
 	release := make(chan struct{})
 	defer close(release)
 	path := filepath.Join(t.TempDir(), "example.md")
-	s := startImageSession(path, document{markdown: "# example"}, func(result imageResult) {
+	s := startImageSession(path, document.Content{Markdown: "# example"}, func(result imageResult) {
 		delivered <- result
 		<-release
 	})

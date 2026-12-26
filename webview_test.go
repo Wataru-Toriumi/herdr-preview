@@ -100,12 +100,12 @@ func TestEscapeClosesWindowFromTerminal(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	window := &webViewWindow{cancel: cancel, done: ctx.Done()}
-	app, err := newBrowser("testdata", window, &inlinePreview{})
+	ui, err := newBrowser("testdata", window, &inlinePreview{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	key := tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)
-	if app.GetInputCapture()(key) != nil || ctx.Err() == nil {
+	if ui.app.GetInputCapture()(key) != nil || ctx.Err() == nil {
 		t.Fatal("Escape did not close the window")
 	}
 }

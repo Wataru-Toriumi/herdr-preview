@@ -22,12 +22,13 @@ func IsHTML(path string) bool {
 	return ext == ".html" || ext == ".htm"
 }
 
-func isMarkdown(path string) bool {
+// Supported reports whether the preview can read this file extension.
+func Supported(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".md", ".markdown", ".mdown", ".mkd":
 		return true
 	}
-	return false
+	return IsHTML(path)
 }
 
 // Content holds either an HTML tree or Markdown source. The tree is shared
@@ -39,8 +40,7 @@ type Content struct {
 
 // Read loads a regular file of at most 1 MiB.
 func Read(path string) (Content, error) {
-	isHTML := IsHTML(path)
-	if !isHTML && !isMarkdown(path) {
+	if !Supported(path) {
 		return Content{}, errors.New("HTML または Markdown ファイルを選んでください。")
 	}
 	info, err := os.Stat(path)
@@ -63,7 +63,7 @@ func Read(path string) (Content, error) {
 		return Content{}, errors.New("1 MiB を超えるファイルはペインに表示できません。")
 	}
 	data = bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
-	if isHTML {
+	if IsHTML(path) {
 		var reader io.Reader = bytes.NewReader(data)
 		if !utf8.Valid(data) {
 			reader, err = charset.NewReader(reader, "")

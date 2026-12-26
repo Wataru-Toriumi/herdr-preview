@@ -7,7 +7,10 @@ import (
 	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
-const imageKey = "i"
+const (
+	imageKey = "i"
+	autoKey  = "a"
+)
 
 type browserShortcut struct {
 	key       string
@@ -27,6 +30,7 @@ func (ui *browserUI) bindShortcuts() {
 	htmlSelected := func() bool { return document.IsHTML(ui.preview.path) }
 	ui.shortcuts = []browserShortcut{
 		{imageKey, "画像", hasDocument, ui.toggleImages},
+		{autoKey, "自動", nil, ui.toggleAutoReload},
 		{"Enter", "開く", nil, nil},
 		{"Tab", "移動", nil, nil},
 		{"f", "拡大/戻す", nil, ui.togglePane},
@@ -44,7 +48,14 @@ func (ui *browserUI) showKeys() {
 			continue
 		}
 		label := shortcut.label
-		if shortcut.key == imageKey {
+		switch shortcut.key {
+		case autoKey:
+			if ui.autoReload {
+				label += "ON"
+			} else {
+				label += "OFF"
+			}
+		case imageKey:
 			if ui.images.enabled {
 				label = "テキスト"
 				if !ui.images.visible {

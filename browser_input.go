@@ -34,6 +34,7 @@ func (ui *browserUI) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	case tcell.KeyEsc:
 		ui.window.close()
 	case tcell.KeyCtrlC:
+		ui.stopWatching()
 		ui.images.reset()
 		return event // Let tview handle the interrupt.
 	case tcell.KeyTab, tcell.KeyBacktab:
@@ -63,6 +64,7 @@ func (ui *browserUI) handleKey(event *tcell.EventKey) *tcell.EventKey {
 }
 
 func (ui *browserUI) quit() {
+	ui.stopWatching()
 	ui.images.reset()
 	ui.app.Stop()
 }

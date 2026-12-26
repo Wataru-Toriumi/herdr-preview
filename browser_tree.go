@@ -77,6 +77,7 @@ func (ui *browserUI) reload() {
 }
 
 func (ui *browserUI) loadFile(path string) {
+	ui.watchFile(path)
 	ui.images.reset()
 	ui.preview.load(ui.root, path)
 	ui.showKeys()

@@ -6,13 +6,15 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/kitty"
 )
 
 // Only the tview event loop updates the pane and writes to the terminal.
 type inlinePreview struct {
 	enabled     bool
 	tty         io.Writer
-	rect        imageRect
+	rect        kitty.Rect
 	visible     bool
 	request     viewport
 	lastRequest viewport
@@ -22,7 +24,7 @@ type inlinePreview struct {
 
 func (p *inlinePreview) clear() {
 	if p.visible {
-		deleteKittyFrame(p.tty)
+		kitty.DeleteFrame(p.tty)
 		p.visible = false
 	}
 }
@@ -74,7 +76,7 @@ func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, app *tview
 	}
 	p.tty = tty
 	x, y, cols, rows := view.GetInnerRect()
-	rect := imageRect{x, y, cols, rows}
+	rect := kitty.Rect{X: x, Y: y, Cols: cols, Rows: rows}
 	if rect != p.rect {
 		p.clear()
 		p.rect = rect
@@ -88,7 +90,7 @@ func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, app *tview
 	if err != nil {
 		size = tcell.WindowSize{}
 	}
-	p.request.width, p.request.height = rect.pixelSize(size)
+	p.request.width, p.request.height = pixelSize(cols, rows, size)
 	if p.session == nil {
 		p.session = startImageSession(view.path, view.doc, func(result imageResult) {
 			app.QueueUpdateDraw(func() { p.apply(result, status) })
@@ -101,7 +103,7 @@ func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, app *tview
 }
 
 // Use the terminal's cell aspect ratio, including on HiDPI displays.
-func (rect imageRect) pixelSize(size tcell.WindowSize) (int, int) {
+func pixelSize(cols, rows int, size tcell.WindowSize) (int, int) {
 	cellHeight := 20
 	if size.Width > 0 && size.Height > 0 {
 		if w, h := size.CellDimensions(); w > 0 && h > 0 {
@@ -109,7 +111,7 @@ func (rect imageRect) pixelSize(size tcell.WindowSize) (int, int) {
 		}
 	}
 	// Keep the aspect ratio when limiting very large screenshots.
-	width, height := float64(rect.cols*10), float64(rect.rows*cellHeight)
+	width, height := float64(cols*10), float64(rows*cellHeight)
 	scale := min(1.0, 2560/width, 1600/height)
 	return max(1, int(math.Round(width*scale))), max(1, int(math.Round(height*scale)))
 }
@@ -125,7 +127,7 @@ func (p *inlinePreview) apply(result imageResult, status func(error)) {
 		p.request.offset = min(p.request.offset, p.maxOffset)
 		p.lastRequest = p.request
 		p.clear()
-		err = writeKittyFrame(p.tty, p.rect, result.frame.png)
+		err = kitty.WriteFrame(p.tty, p.rect, result.frame.png)
 		p.visible = err == nil
 	}
 	if err != nil {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/kitty"
 )
 
 // Only the terminal size and output stream are needed by the image overlay.
@@ -137,6 +140,7 @@ func TestInlineApplyIgnoresSupersededFrames(t *testing.T) {
 	view := viewport{800, 480, 200}
 	current, old := &imageSession{}, &imageSession{}
 	p := inlinePreview{tty: &tty, enabled: true, session: current, request: view}
+	p.rect = kitty.Rect{X: 2, Y: 1, Cols: 80, Rows: 24}
 	unexpected := func(err error) { t.Fatalf("unexpected status for a stale result: %v", err) }
 	p.apply(imageResult{session: old, view: view}, unexpected)
 	p.apply(imageResult{session: old, err: io.ErrClosedPipe}, unexpected)
@@ -152,7 +156,9 @@ func TestInlineApplyIgnoresSupersededFrames(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if !p.visible || p.request.offset != 150 || p.lastRequest != p.request || !bytes.Equal(tty.Bytes(), kittyFrame(os.Getpid(), p.rect, f.png)) {
+	want := fmt.Sprintf("\x1b7\x1b[2;3H\x1b_Ga=T,f=100,i=%d,p=1,c=80,r=24,C=1,q=2,m=0;%s\x1b\\\x1b8",
+		os.Getpid(), base64.StdEncoding.EncodeToString(f.png))
+	if !p.visible || p.request.offset != 150 || p.lastRequest != p.request || tty.String() != want {
 		t.Fatal("the current frame or its scroll limit was not applied")
 	}
 }

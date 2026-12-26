@@ -27,7 +27,7 @@ func TestMarkdownTextPreview(t *testing.T) {
 
 func TestHTMLPreview(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "日本 語.HTM")
-	html := "<head><title>hidden</title></head><h1>見出し</h1><script>hidden</script><table><tr><th>項目</th></tr><tr><td>値</td></tr></table>"
+	html := "<head><title>hidden</title></head><h1>見出し</h1><script type=text/plain>hidden</script><table><tr><th>項目</th></tr><tr><td>値</td></tr></table>"
 	if err := os.WriteFile(path, []byte(html), 0600); err != nil {
 		t.Fatal(err)
 	}

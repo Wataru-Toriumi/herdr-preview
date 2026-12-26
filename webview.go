@@ -1,91 +1,65 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	_ "embed"
-	"errors"
 	"fmt"
-	"net/url"
-	"os"
-	"os/exec"
-	"path/filepath"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
+	"github.com/chromedp/cdproto/target"
+	"github.com/chromedp/chromedp"
 )
 
-//go:embed webview/document.css
-var documentCSS string
-
-func markdownPage(path, text string) (*bytes.Buffer, error) {
-	var buf bytes.Buffer
-	base := url.URL{Scheme: "file", Path: filepath.Dir(path) + "/"}
-	fmt.Fprintf(&buf, `<!doctype html><html lang="ja" data-herdr-markdown>
-<meta charset="utf-8"><base href="%s"><style>%s</style><body>`, base.String(), documentCSS)
-	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
-	if err := md.Convert([]byte(text), &buf); err != nil {
-		return nil, err
-	}
-	buf.WriteString("</body></html>")
-	return &buf, nil
-}
-
 func openWebView(ctx context.Context, path string) error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	dir := filepath.Join(filepath.Dir(exe), "webview")
-	python := filepath.Join(dir, ".venv", "bin", "python")
-	for _, file := range []string{python, filepath.Join(dir, "preview.py"), filepath.Join(dir, ".venv", "mermaid.min.js")} {
-		if _, err := os.Stat(file); err != nil {
-			return errors.New("WebView 未設定: python3 -I webview/setup.py")
-		}
-	}
 	doc, err := readDocument(path)
 	if err != nil {
 		return err
 	}
-	return withPageSource(path, doc, func(source string) error {
-		cmd := exec.CommandContext(ctx, python, "-I", filepath.Join(dir, "preview.py"), source, filepath.Base(path))
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("WebView を開けません。GUI 環境とセットアップを確認してください (%w)", err)
+	browser, stop := newAppBrowser(ctx)
+	defer stop()
+	if err := chromedp.Run(browser); err != nil {
+		return fmt.Errorf("別ウィンドウを開けません。Chrome / Chromium と GUI 環境を確認してください (%w)", err)
+	}
+	return showWindow(browser, path, doc)
+}
+
+// chromedp creates and removes a private profile for this window.
+func newAppBrowser(ctx context.Context) (context.Context, context.CancelFunc) {
+	opts := append(chromedp.DefaultExecAllocatorOptions[:],
+		chromedp.Flag("headless", false),
+		chromedp.Flag("hide-scrollbars", false),
+		chromedp.Flag("enable-automation", false),
+		chromedp.Flag("disable-popup-blocking", false),
+		// about:blank can open a regular tab instead of a standalone window.
+		chromedp.Flag("app", "data:text/html,"),
+		chromedp.WindowSize(1040, 760),
+	)
+	allocator, release := chromedp.NewExecAllocator(ctx, opts...)
+	browser, stop := chromedp.NewContext(allocator)
+	return browser, func() {
+		stop()
+		release()
+	}
+}
+
+func showWindow(ctx context.Context, path string, doc document) error {
+	window, closed := context.WithCancel(ctx)
+	defer closed()
+	tab := chromedp.FromContext(ctx).Target
+	chromedp.ListenBrowser(window, func(ev any) {
+		if e, ok := ev.(*target.EventTargetDestroyed); ok && e.TargetID == tab.TargetID {
+			closed()
 		}
-		return nil
 	})
+	if err := loadPreview(window, path, doc); err != nil && window.Err() == nil {
+		return fmt.Errorf("プレビューの読み込みに失敗しました (%w)", err)
+	}
+	<-window.Done()
+	return nil
 }
 
-// Keep the generated page alive until the renderer has finished loading it.
-func withPageSource(path string, doc document, use func(string) error) error {
-	if isHTML(path) {
-		return use(path)
-	}
-	data, err := markdownPage(path, doc.markdown)
-	if err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp("", "herdr-preview-*.html")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	_, err = data.WriteTo(tmp)
-	closeErr := tmp.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	return use(tmp.Name())
-}
-
-// Each plugin instance owns one optional helper. Stop it before replacing
-// its document or leaving the TUI so temporary Markdown files are removed.
+// Each plugin instance owns one optional window.
 type webViewWindow struct {
 	cancel context.CancelFunc
-	done   chan struct{}
+	done   <-chan struct{}
 }
 
 func (w *webViewWindow) close() {

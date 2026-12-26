@@ -246,6 +246,9 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 			return nil
 		}
 		switch event.Key() {
+		case tcell.KeyEsc:
+			window.close()
+			return nil
 		case tcell.KeyCtrlC:
 			images.reset()
 		case tcell.KeyTab, tcell.KeyBacktab:

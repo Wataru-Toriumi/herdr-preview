@@ -86,7 +86,7 @@ pre code { display: block; color: #d6e6fb; background: none; padding: 0; }
   background-image: radial-gradient(#304051 1px, transparent 1px);
   background-size: 16px 16px;
 }
-.herdr-diagram svg { display: block; margin: auto; }
+.herdr-diagram img { display: block; margin: auto; height: auto; }
 
 table {
   width: 100%;

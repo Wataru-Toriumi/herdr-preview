@@ -48,7 +48,7 @@ func (ui *browserUI) showKeys() {
 			}
 			label += " "
 		}
-		help.WriteString(" [#64d9ce::b]" + shortcut.key + "[-:-:-] " + label)
+		help.WriteString(" " + boldAccent + shortcut.key + reset + " " + label)
 	}
 	ui.footer.SetText(help.String())
 }

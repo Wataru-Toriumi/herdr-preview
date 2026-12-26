@@ -11,15 +11,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Only the renderer emits tview tags. No scripts, stylesheets or image URLs
-// are evaluated when a file is selected.
-const (
-	reset  = "[-:-:-]"
-	accent = "[#64d9ce]"
-	muted  = "[#a7bbd4]"
-	rule   = "[#50637a]"
-)
-
+// No scripts, stylesheets or image URLs are evaluated when a file is selected.
 type htmlRenderer struct {
 	out     strings.Builder
 	pending strings.Builder
@@ -147,16 +139,16 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		r.gap(2)
 		switch n.Data {
 		case "h1":
-			r.write(accent + "◆ " + reset)
-			style = "[#a4f4e8::b]"
+			r.write(h1Marker + reset)
+			style = h1Style
 		case "h2":
-			r.write(accent + "▌ " + reset)
-			style = "[#64d9ce::b]"
+			r.write(h2Marker + reset)
+			style = h2Style
 		case "h3":
-			r.write("[#9ac5ff]› " + reset)
-			style = "[#9ac5ff::b]"
+			r.write(h3Marker + reset)
+			style = h3Style
 		default:
-			style = "[#b9c9df::b]"
+			style = headingStyle
 		}
 		r.children(n, style)
 		r.gap(1)
@@ -167,7 +159,7 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		margin = 1
 	case "dt", "summary", "legend":
 		margin = 1
-		style += "[#a4e9e5::b]"
+		style += labelStyle
 	case "dd":
 		margin = 1
 		style += muted
@@ -188,22 +180,22 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 	case "u", "ins":
 		style += "[::u]"
 	case "mark":
-		style += "[#ffe3a3:#503d23:b]"
+		style += markStyle
 	case "kbd":
-		style += "[#e4eefc:#253244:b]"
+		style += keyStyle
 	case "code", "samp", "var":
-		style += "[#ffd392:#302b28]"
+		style += codeStyle
 	case "a":
 		href, _ := attr(n, "href")
 		if href != "" {
-			r.children(n, style+"[#8fc1ff::u]")
+			r.children(n, style+linkStyle)
 			if !strings.HasPrefix(href, "data:") && !strings.HasPrefix(href, "javascript:") && href != plainText(n) {
 				r.text(" ("+href+")", muted)
 			}
 			return
 		}
 	case "button":
-		style += "[#d8f4ff:#284761:b]"
+		style += buttonStyle
 	case "input":
 		kind, _ := attr(n, "type")
 		if kind == "checkbox" || kind == "radio" {
@@ -354,9 +346,9 @@ func wrapText(text string, width int) []string {
 
 func (r *htmlRenderer) panel(n *html.Node) {
 	value := plainText(n)
-	bar, style := accent+"▎ ", "[#bde0e3:#16282f]"
+	bar, style := accent+"▎ ", quoteStyle
 	if n.Data == "pre" {
-		bar, style = rule+"│ ", "[#d6e6fb:#18212d]"
+		bar, style = rule+"│ ", preStyle
 		value = strings.ReplaceAll(value, "\t", "    ")
 	} else {
 		value = strings.Join(strings.Fields(value), " ")

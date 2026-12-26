@@ -50,7 +50,7 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 		window:  window,
 		images:  images,
 	}
-	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(tcell.ColorLightSlateGray)
+	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(paneBorderColor)
 	ui.bindShortcuts()
 	ui.showKeys()
 	ui.splitPanes()

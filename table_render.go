@@ -28,7 +28,7 @@ func (r *htmlRenderer) stackedTable(rows []tableRow) {
 		r.gap(1)
 		style := rule + "▏ " + reset
 		if row.header {
-			style += "[#8ff4e4::b]"
+			style += stackedHeaderStyle
 		}
 		r.write(style + tview.Escape(strings.Join(row.cells, "  ·  ")) + reset)
 	}
@@ -45,11 +45,11 @@ func (r *htmlRenderer) tableGrid(rows []tableRow, widths []int) {
 	}
 	border("╭", "┬", "╮")
 	for i, row := range rows {
-		style := "[#d0dbe9:#18212d]"
+		style := tableRowStyle
 		if row.header {
-			style = "[#a4e9e5:#20313e:b]"
+			style = tableHeaderStyle
 		} else if i%2 == 0 {
-			style = "[#d0dbe9:#151e29]"
+			style = tableStripeStyle
 		}
 		r.gridRow(row.cells, widths, style)
 		if row.header && i+1 < len(rows) {

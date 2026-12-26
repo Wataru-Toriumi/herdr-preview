@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
@@ -29,7 +28,7 @@ func folderChildren(path string) ([]*tview.TreeNode, error) {
 		}
 		node := tview.NewTreeNode(item.Name()).SetReference(child).SetExpanded(false)
 		if child.dir {
-			node.SetText(item.Name() + "/").SetColor(tcell.ColorLightSkyBlue)
+			node.SetText(item.Name() + "/").SetColor(folderColor)
 		}
 		children = append(children, node)
 	}

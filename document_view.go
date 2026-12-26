@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/glamour"
-	"github.com/charmbracelet/glamour/ansi"
-	"github.com/charmbracelet/glamour/styles"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -20,7 +18,7 @@ type documentView struct {
 
 func newDocumentView() *documentView {
 	v := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	v.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(tcell.ColorLightSlateGray).SetBorderPadding(0, 0, 1, 1)
+	v.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(paneBorderColor).SetBorderPadding(0, 0, 1, 1)
 	v.SetText("ツリーでファイルを選び、Enter で開きます。")
 	return v
 }
@@ -58,28 +56,6 @@ func (v *documentView) Draw(screen tcell.Screen) {
 		v.render(width)
 	}
 	v.TextView.Draw(screen)
-}
-
-// Keep Glamour's list, table and syntax rendering, using the pane's palette.
-func markdownStyle() ansi.StyleConfig {
-	style := styles.DarkStyleConfig
-	body, muted, bright := "#d0dbe9", "#a7bbd4", "#f3f7ff"
-	mint, blue, gold := "#64d9ce", "#9ac5ff", "#ffd392"
-	title := "#a4f4e8"
-	margin := uint(1)
-	style.Document.Margin = &margin
-	style.Document.Color = &body
-	style.H1.Prefix, style.H1.Color, style.H1.BackgroundColor = "◆ ", &title, nil
-	style.H2.Prefix, style.H2.Color = "▌ ", &mint
-	style.H3.Prefix, style.H3.Color = "› ", &blue
-	style.Heading.Color, style.H6.Color = &muted, &muted
-	style.Strong.Color = &bright
-	style.BlockQuote.Color = &muted
-	style.Link.Color, style.LinkText.Color = &blue, &mint
-	style.Image.Color, style.ImageText.Color = &blue, &muted
-	style.Code.Color, style.Code.BackgroundColor = &gold, nil
-	style.CodeBlock.Margin = &margin
-	return style
 }
 
 func (v *documentView) render(width int) {

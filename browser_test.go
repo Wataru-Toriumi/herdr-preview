@@ -62,6 +62,75 @@ func TestPreviewPane(t *testing.T) {
 	}
 }
 
+func browserFooter(screen tcell.SimulationScreen) string {
+	w, h := screen.Size()
+	var line strings.Builder
+	for x := 0; x < w; {
+		r, _, _, width := screen.GetContent(x, h-1)
+		line.WriteRune(r)
+		x += max(1, width)
+	}
+	return strings.TrimSpace(line.String())
+}
+
+func TestBrowserShortcutHints(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "note.md"), []byte("# Note"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	images := &inlinePreview{}
+	app, screen, key := testBrowserPane(t, root, images)
+	screen.SetSize(160, 32)
+	app.ForceDraw()
+	check := func(want string) {
+		t.Helper()
+		if got := browserFooter(screen); got != want {
+			t.Fatalf("footer = %q, want %q", got, want)
+		}
+	}
+	const base = "Enter 開く Tab 移動 f 拡大/戻す r 更新 q 終了"
+	check(base)
+	key(tcell.KeyDown, 0)
+	key(tcell.KeyEnter, 0)
+	check("i 画像  " + base + " w WebView")
+	key(tcell.KeyRune, 'i')
+	check("画像を読み込み中…  i テキスト  " + base + " w WebView")
+	key(tcell.KeyRune, 'i')
+	check("i 画像  " + base + " w WebView")
+}
+
+func TestBrowserShortcutAvailability(t *testing.T) {
+	ui := &browserUI{preview: newDocumentView(), images: &inlinePreview{}}
+	ui.bindShortcuts()
+	// Observe dispatch without launching an external browser or a window.
+	var invoked string
+	for i, shortcut := range ui.shortcuts {
+		if shortcut.run != nil {
+			ui.shortcuts[i].run = func() { invoked += shortcut.key }
+		}
+	}
+	check := func(want string) {
+		t.Helper()
+		invoked = ""
+		for _, ch := range "iwb" {
+			if ui.handleKey(tcell.NewEventKey(tcell.KeyRune, ch, tcell.ModNone)) != nil {
+				t.Fatalf("reserved shortcut %q leaked to the tree", ch)
+			}
+		}
+		if invoked != want {
+			t.Fatalf("invoked %q, want %q", invoked, want)
+		}
+	}
+	check("")
+	ui.preview.load("docs", "docs/mermaid.md")
+	check("iw")
+	ui.preview.load("testdata", "testdata/report.html")
+	check("iwb")
+	root := t.TempDir()
+	ui.preview.load(root, filepath.Join(root, "missing.html"))
+	check("b")
+}
+
 func TestPreviewSelectionAndReload(t *testing.T) {
 	root := t.TempDir()
 	write := func(name, text string) {
@@ -75,16 +144,6 @@ func TestPreviewSelectionAndReload(t *testing.T) {
 	images := &inlinePreview{}
 	app, screen, key := testBrowserPane(t, root, images)
 	screen.SetSize(160, 32)
-	footer := func() string {
-		w, h := screen.Size()
-		var line strings.Builder
-		for x := 0; x < w; {
-			r, _, _, width := screen.GetContent(x, h-1)
-			line.WriteRune(r)
-			x += max(1, width)
-		}
-		return line.String()
-	}
 	key(tcell.KeyDown, 0)
 	key(tcell.KeyEnter, 0)
 	key(tcell.KeyTab, 0)
@@ -94,7 +153,7 @@ func TestPreviewSelectionAndReload(t *testing.T) {
 		if strings.TrimSpace(view.GetTitle()) != name || !strings.Contains(view.GetText(true), text) {
 			t.Fatalf("unexpected preview %q: %q", view.GetTitle(), view.GetText(true))
 		}
-		help := footer()
+		help := browserFooter(screen)
 		if strings.Contains(help, "WebView") != canPreview || strings.Contains(help, "ブラウザ") != canBrowse {
 			t.Fatalf("unexpected shortcuts for %s: %q", name, help)
 		}

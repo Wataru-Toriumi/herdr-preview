@@ -91,8 +91,8 @@ func (p *inlinePreview) handleKey(event *tcell.EventKey) bool {
 
 // Called on the tview thread after layout. Keep the text underneath so the
 // document stays readable on hosts that ignore Kitty graphics commands.
-func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, path string, app *tview.Application, status func(error)) {
-	if !p.enabled || view.doc == (document{}) {
+func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, app *tview.Application, status func(error)) {
+	if !p.enabled || !view.hasDocument() {
 		return
 	}
 	tty, ok := screen.Tty()
@@ -125,7 +125,7 @@ func (p *inlinePreview) draw(screen tcell.Screen, view *documentView, path strin
 	p.request.width = max(1, int(math.Round(float64(cols*10)*scale)))
 	p.request.height = max(1, int(math.Round(float64(rows*cellHeight)*scale)))
 	if p.session == nil {
-		p.start(path, view.doc, app, status)
+		p.start(view.path, view.doc, app, status)
 	}
 	s := p.session
 	if p.request == s.last {

@@ -3,14 +3,12 @@ package main
 import (
 	"bytes"
 	_ "embed"
-	"encoding/base64"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
-	"github.com/zkrebbekx/go-mermaid"
 	"golang.org/x/net/html"
 )
 
@@ -71,13 +69,13 @@ func previewHTML(path string, doc document) ([]byte, error) {
 		return nil, err
 	}
 	var head *html.Node
-	var diagrams []*html.Node
+	var diagrams []mermaidBlock
 	themed := true
 	for n := range root.Descendants() {
 		if n.Type != html.ElementNode {
 			continue
 		}
-		if doc.page != nil && authorStyle(n) {
+		if themed && doc.page != nil && authorStyle(n) {
 			themed = false
 		}
 		switch n.Data {
@@ -86,67 +84,29 @@ func previewHTML(path string, doc document) ([]byte, error) {
 		case "a", "area":
 			// Prevent opening another tab even with a modifier or middle click.
 			n.Attr = slices.DeleteFunc(n.Attr, func(a html.Attribute) bool { return a.Key == "href" })
-		case "div", "pre":
-			if hasClass(n, "mermaid") {
-				diagrams = append(diagrams, n)
-			}
-		case "code":
-			if n.Parent.Data == "pre" && !hasClass(n.Parent, "mermaid") && hasClass(n, "language-mermaid") {
-				diagrams = append(diagrams, n)
-			}
+		}
+		if block, ok := matchMermaid(n); ok {
+			diagrams = append(diagrams, block)
 		}
 	}
+	// Author styling anywhere in the document affects both the page and its diagrams.
 	if head != nil {
-		title := &html.Node{Type: html.ElementNode, Data: "title"}
-		title.AppendChild(&html.Node{Type: html.TextNode, Data: filepath.Base(path) + " — Herdr Preview"})
-		head.AppendChild(title)
-		if themed {
-			style := &html.Node{Type: html.ElementNode, Data: "style"}
-			style.AppendChild(&html.Node{Type: html.TextNode, Data: documentCSS})
-			head.AppendChild(style)
-		}
+		setPreviewHead(head, path, themed)
 	}
-	for _, n := range diagrams {
-		renderDiagram(n, themed)
-	}
+	renderMermaid(diagrams, themed)
+
 	var buf bytes.Buffer
 	err = html.Render(&buf, root)
 	return buf.Bytes(), err
 }
 
-func hasClass(n *html.Node, name string) bool {
-	class, _ := attr(n, "class")
-	return slices.Contains(strings.Fields(class), name)
-}
-
-func renderDiagram(n *html.Node, themed bool) {
-	var src strings.Builder
-	for c := range n.Descendants() {
-		if c.Type == html.TextNode {
-			src.WriteString(c.Data)
-		}
-	}
-	opts := []mermaid.Option{mermaid.WithFont("system-ui, sans-serif", 16), mermaid.WithCurvedEdges(true)}
+func setPreviewHead(head *html.Node, path string, themed bool) {
+	title := &html.Node{Type: html.ElementNode, Data: "title"}
+	title.AppendChild(&html.Node{Type: html.TextNode, Data: filepath.Base(path) + " — Herdr Preview"})
+	head.AppendChild(title)
 	if themed {
-		opts = append(opts, mermaid.WithTransparentBackground(), mermaid.WithCustomTheme("preview", mermaid.Palette{
-			Background: "#18212d", NodeFill: "#163b40", NodeStroke: "#52caba", Text: "#e0fff9", Edge: "#96b9e4",
-		}))
-	}
-	svg, err := mermaid.Render(strings.TrimSpace(src.String()), opts...)
-	if err != nil {
-		return // Keep the source readable for invalid or unsupported diagrams.
-	}
-	// An image keeps SVG styles and IDs isolated from the surrounding HTML.
-	figure := &html.Node{Type: html.ElementNode, Data: "div", Attr: []html.Attribute{{Key: "class", Val: "herdr-diagram"}}}
-	figure.AppendChild(&html.Node{Type: html.ElementNode, Data: "img", Attr: []html.Attribute{
-		{Key: "alt", Val: src.String()},
-		{Key: "src", Val: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(svg)},
-	}})
-	if n.Data == "code" {
-		n = n.Parent
-	}
-	if n.Parent != nil {
-		n.Parent.InsertBefore(figure, n)
-		n.Parent.RemoveChild(n)
+		style := &html.Node{Type: html.ElementNode, Data: "style"}
+		style.AppendChild(&html.Node{Type: html.TextNode, Data: documentCSS})
+		head.AppendChild(style)
 	}
 }

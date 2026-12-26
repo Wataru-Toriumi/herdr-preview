@@ -92,6 +92,38 @@ func TestHTMLDiagrams(t *testing.T) {
 	}
 }
 
+func TestMermaidBlockBoundaries(t *testing.T) {
+	const code = `<code class="language-mermaid">graph TD
+A--&gt;B</code>`
+	for _, tc := range []struct {
+		name, input string
+		converted   bool
+	}{
+		{"replace entire pre using only code as source", "<pre>before" + code + "after</pre>", true},
+		{"keep inline code", "<p>" + code + "</p>", false},
+		{"keep invalid outer block even when inner code is valid", `<pre class="mermaid">unknownDiagram
+` + code + "</pre>", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := html.Parse(strings.NewReader(tc.input))
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := previewHTML("example.html", document{page: root})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.converted {
+				if bytes.Count(data, []byte("data:image/svg+xml;base64,")) != 1 || bytes.Contains(data, []byte("<pre>")) {
+					t.Fatal("expected a single image in place of the pre element")
+				}
+			} else if !bytes.Contains(data, []byte(tc.input)) {
+				t.Fatal("expected the original markup to be preserved")
+			}
+		})
+	}
+}
+
 func TestPreserveAuthorStyle(t *testing.T) {
 	for _, body := range []string{
 		`<style>body {color: navy}</style>`,

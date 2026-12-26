@@ -5,6 +5,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 func browse(root string) error {
@@ -50,7 +52,7 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 		window:  window,
 		images:  images,
 	}
-	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(paneBorderColor)
+	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(theme.PaneBorderColor)
 	ui.bindShortcuts()
 	ui.showKeys()
 	ui.splitPanes()

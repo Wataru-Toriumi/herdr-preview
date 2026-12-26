@@ -9,6 +9,7 @@ import (
 	"github.com/rivo/tview"
 
 	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 type documentView struct {
@@ -20,7 +21,7 @@ type documentView struct {
 
 func newDocumentView() *documentView {
 	v := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	v.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(paneBorderColor).SetBorderPadding(0, 0, 1, 1)
+	v.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(theme.PaneBorderColor).SetBorderPadding(0, 0, 1, 1)
 	v.SetText("ツリーでファイルを選び、Enter で開きます。")
 	return v
 }
@@ -64,7 +65,7 @@ func (v *documentView) render(width int) {
 	if v.doc.HTML != nil {
 		v.SetText("\n" + renderHTML(v.doc.HTML, width))
 	} else if v.doc.Markdown != "" {
-		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(markdownStyle()), glamour.WithWordWrap(max(width, 16)))
+		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(theme.MarkdownStyle()), glamour.WithWordWrap(max(width, 16)))
 		if err == nil {
 			var rendered string
 			rendered, err = renderer.Render(v.doc.Markdown)

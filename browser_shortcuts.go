@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 const imageKey = "i"
@@ -52,7 +53,7 @@ func (ui *browserUI) showKeys() {
 			}
 			label += " "
 		}
-		help.WriteString(" " + boldAccent + shortcut.key + reset + " " + label)
+		help.WriteString(" " + theme.BoldAccent + shortcut.key + theme.Reset + " " + label)
 	}
 	ui.footer.SetText(help.String())
 }

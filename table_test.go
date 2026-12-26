@@ -8,6 +8,7 @@ import (
 	"github.com/rivo/tview"
 
 	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 func TestHTMLTableWidths(t *testing.T) {
@@ -19,14 +20,14 @@ func TestHTMLTableWidths(t *testing.T) {
 		got := renderHTML(doc.HTML, w)
 		var tableWidth int
 		for _, line := range strings.Split(got, "\n") {
-			if strings.HasPrefix(line, rule+"╭") {
+			if strings.HasPrefix(line, theme.Rule+"╭") {
 				tableWidth = tview.TaggedStringWidth(line)
 			}
 			if tableWidth > 0 {
 				if l := tview.TaggedStringWidth(line); l != tableWidth || l > w {
 					t.Fatalf("width %d, table %d, line %d: %s", w, tableWidth, l, line)
 				}
-				if strings.HasPrefix(line, rule+"╰") {
+				if strings.HasPrefix(line, theme.Rule+"╰") {
 					break
 				}
 			}
@@ -72,7 +73,7 @@ func TestHTMLTableVisibleRows(t *testing.T) {
 func TestHTMLTableWithoutRows(t *testing.T) {
 	const body = `<table><caption>Summary</caption><tr hidden><td>skip</td></tr></table>`
 	got := renderTestHTML(t, body, 60)
-	if got != muted+"Summary"+reset {
+	if got != theme.Muted+"Summary"+theme.Reset {
 		t.Fatalf("expected only the caption, got %q", got)
 	}
 }

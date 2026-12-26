@@ -1,4 +1,5 @@
-package main
+// Package theme defines the terminal palette used by the browser and document views.
+package theme
 
 import (
 	"github.com/charmbracelet/glamour/ansi"
@@ -23,42 +24,42 @@ const (
 )
 
 const (
-	paneBorderColor = tcell.ColorLightSlateGray
-	folderColor     = tcell.ColorLightSkyBlue
+	PaneBorderColor = tcell.ColorLightSlateGray
+	FolderColor     = tcell.ColorLightSkyBlue
 )
 
 // Only the renderer emits tview tags. Keep content escaped separately.
 const (
-	reset      = "[-:-:-]"
-	accent     = "[" + colorAccent + "]"
-	boldAccent = "[" + colorAccent + "::b]"
-	muted      = "[" + colorMuted + "]"
-	rule       = "[#50637a]"
+	Reset      = "[-:-:-]"
+	Accent     = "[" + colorAccent + "]"
+	BoldAccent = "[" + colorAccent + "::b]"
+	Muted      = "[" + colorMuted + "]"
+	Rule       = "[#50637a]"
 
-	h1Marker     = accent + h1Prefix
-	h1Style      = "[" + colorTitle + "::b]"
-	h2Marker     = accent + h2Prefix
-	h2Style      = boldAccent
-	h3Marker     = "[" + colorBlue + "]" + h3Prefix
-	h3Style      = "[" + colorBlue + "::b]"
-	headingStyle = "[#b9c9df::b]"
-	labelStyle   = "[" + colorLabel + "::b]"
-	markStyle    = "[#ffe3a3:#503d23:b]"
-	keyStyle     = "[#e4eefc:#253244:b]"
-	codeStyle    = "[" + colorCode + ":#302b28]"
-	linkStyle    = "[#8fc1ff::u]"
-	buttonStyle  = "[#d8f4ff:#284761:b]"
-	quoteStyle   = "[#bde0e3:#16282f]"
-	preStyle     = "[#d6e6fb:" + colorPanel + "]"
+	H1Marker     = Accent + h1Prefix
+	H1Style      = "[" + colorTitle + "::b]"
+	H2Marker     = Accent + h2Prefix
+	H2Style      = BoldAccent
+	H3Marker     = "[" + colorBlue + "]" + h3Prefix
+	H3Style      = "[" + colorBlue + "::b]"
+	HeadingStyle = "[#b9c9df::b]"
+	LabelStyle   = "[" + colorLabel + "::b]"
+	MarkStyle    = "[#ffe3a3:#503d23:b]"
+	KeyStyle     = "[#e4eefc:#253244:b]"
+	CodeStyle    = "[" + colorCode + ":#302b28]"
+	LinkStyle    = "[#8fc1ff::u]"
+	ButtonStyle  = "[#d8f4ff:#284761:b]"
+	QuoteStyle   = "[#bde0e3:#16282f]"
+	PreStyle     = "[#d6e6fb:" + colorPanel + "]"
 
-	stackedHeaderStyle = "[#8ff4e4::b]"
-	tableHeaderStyle   = "[" + colorLabel + ":#20313e:b]"
-	tableRowStyle      = "[" + colorBody + ":" + colorPanel + "]"
-	tableStripeStyle   = "[" + colorBody + ":#151e29]"
+	StackedHeaderStyle = "[#8ff4e4::b]"
+	TableHeaderStyle   = "[" + colorLabel + ":#20313e:b]"
+	TableRowStyle      = "[" + colorBody + ":" + colorPanel + "]"
+	TableStripeStyle   = "[" + colorBody + ":#151e29]"
 )
 
-// Keep Glamour's list, table and syntax rendering, using the pane's palette.
-func markdownStyle() ansi.StyleConfig {
+// MarkdownStyle applies the terminal palette to Glamour's dark style.
+func MarkdownStyle() ansi.StyleConfig {
 	style := styles.DarkStyleConfig
 	style.Document.Margin = new(uint(1))
 	style.Document.Color = new(colorBody)

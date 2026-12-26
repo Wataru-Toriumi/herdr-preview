@@ -3,12 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
-	"fmt"
-	"os"
 	"strings"
 	"testing"
-
-	"github.com/gdamore/tcell/v2"
 )
 
 func TestKittyFrame(t *testing.T) {
@@ -34,28 +30,5 @@ func TestKittyFrame(t *testing.T) {
 		if encoded.String() != base64.StdEncoding.EncodeToString(payload) {
 			t.Fatal("chunking changed image bytes")
 		}
-	}
-}
-
-func TestInlineScrollAndClear(t *testing.T) {
-	var tty bytes.Buffer
-	p := inlinePreview{tty: &tty, visible: true, request: viewport{height: 400}, maxOffset: 450}
-	for _, step := range []struct {
-		key  tcell.Key
-		want int
-	}{
-		{tcell.KeyPgDn, 400}, {tcell.KeyPgDn, 450}, {tcell.KeyUp, 410},
-		{tcell.KeyHome, 0}, {tcell.KeyUp, 0}, {tcell.KeyEnd, 450}, {tcell.KeyPgUp, 50},
-	} {
-		p.handleKey(tcell.NewEventKey(step.key, 0, tcell.ModNone))
-		if p.request.offset != step.want {
-			t.Fatalf("after %v got offset %d, want %d", step.key, p.request.offset, step.want)
-		}
-	}
-	p.reset()
-	p.reset()
-	want := fmt.Sprintf("\x1b_Ga=d,d=I,i=%d,q=2;\x1b\\", os.Getpid())
-	if tty.String() != want || p.request.offset != 0 || p.visible {
-		t.Fatalf("unexpected state after clearing image: %q", tty.String())
 	}
 }

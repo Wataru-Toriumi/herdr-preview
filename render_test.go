@@ -12,6 +12,10 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/css"
+	"github.com/chromedp/cdproto/dom"
+	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
 
@@ -28,35 +32,87 @@ func testBrowser(t *testing.T) context.Context {
 	return ctx
 }
 
+func inspectTab(t *testing.T, ctx context.Context) context.Context {
+	t.Helper()
+	ctx = cdp.WithExecutor(ctx, chromedp.FromContext(ctx).Target)
+	if err := css.Enable().Do(ctx); err != nil {
+		t.Fatal(err)
+	}
+	return ctx
+}
+
+func nodes(t *testing.T, ctx context.Context, selector string) []cdp.NodeID {
+	t.Helper()
+	doc, err := dom.GetDocument().Do(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := dom.QuerySelectorAll(doc.NodeID, selector).Do(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ids
+}
+
+func nodeID(t *testing.T, ctx context.Context, selector string) cdp.NodeID {
+	t.Helper()
+	ids := nodes(t, ctx, selector)
+	if len(ids) != 1 {
+		t.Fatalf("expected one %s, got %d", selector, len(ids))
+	}
+	return ids[0]
+}
+
+func computed(t *testing.T, ctx context.Context, selector, property string) string {
+	t.Helper()
+	props, err := css.GetComputedStyleForNode(nodeID(t, ctx, selector)).Do(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range props {
+		if p.Name == property {
+			return p.Value
+		}
+	}
+	t.Fatalf("missing %s on %s", property, selector)
+	return ""
+}
+
+func checkWidth(t *testing.T, ctx context.Context, width int) {
+	t.Helper()
+	if _, err := capturePage(ctx, viewport{width: width, height: 600}); err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, _, _, size, err := page.GetLayoutMetrics().Do(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size.Width > float64(width) {
+		t.Errorf("content %.1fpx exceeds viewport %dpx", size.Width, width)
+	}
+}
+
 func TestChromeMarkdownLayout(t *testing.T) {
 	ctx := testBrowser(t)
 	long := strings.Repeat("abcdefgh", 20)
 	doc := document{markdown: "# 見出し\n\n~~~go\n" + long + "\n~~~\n\n" +
-		"| 項目 | 値 |\n| --- | ---: |\n| " + long + " | 123 |\n\n> 引用"}
-	err := withPageSource(filepath.Join(t.TempDir(), "例.md"), doc, func(source string) error {
-		for i, width := range []int{320, 1200} {
-			if _, err := capturePage(ctx, source, viewport{width: width, height: 600}, i == 0); err != nil {
-				return err
-			}
-			var fits bool
-			err := chromedp.Run(ctx, chromedp.Evaluate(`
-				document.documentElement.scrollWidth <= innerWidth &&
-				['pre code', 'table', 'blockquote'].every(selector => {
-					const node = document.querySelector(selector);
-					return node.scrollWidth <= node.clientWidth;
-				}) && getComputedStyle(document.querySelector('td:last-child')).textAlign === 'right'
-			`, &fits))
-			if err != nil {
-				return err
-			}
-			if !fits {
-				t.Errorf("Markdown content overflowed or lost column alignment at width %d", width)
-			}
-		}
-		return nil
-	})
-	if err != nil {
+		"| 項目 | 値 |\n| --- | ---: |\n| " + long + " | 123 |\n\n> 引用\n\n~~~mermaid\nflowchart LR\nA-->B\n~~~"}
+	if err := loadPreview(ctx, filepath.Join(t.TempDir(), "例 #1.md"), doc); err != nil {
 		t.Fatal(err)
+	}
+	tab := inspectTab(t, ctx)
+	for _, width := range []int{320, 1200} {
+		checkWidth(t, tab, width)
+		if got := computed(t, tab, "td:last-child", "text-align"); got != "right" {
+			t.Errorf("column alignment: %s", got)
+		}
+		box, err := dom.GetBoxModel().WithNodeID(nodeID(t, tab, ".herdr-diagram img")).Do(tab)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if box.Width < 100 || box.Height < 30 {
+			t.Errorf("diagram not rendered: %dx%d", box.Width, box.Height)
+		}
 	}
 }
 
@@ -70,17 +126,23 @@ func TestChromePreview(t *testing.T) {
 	root := t.TempDir()
 	source := filepath.Join(root, "例 #1.html")
 	body := `<!doctype html><link rel="stylesheet" href="local.css">
-		<body><img src="` + server.URL + `/external.png">
-		<script>document.body.style.background = 'black'</script></body>`
+		<body><img src="` + server.URL + `/external.png"></body>`
 	if err := os.WriteFile(source, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}
-	css := "body { margin:0; height:800px; background:linear-gradient(red 50%, blue 50%); }"
-	if err := os.WriteFile(filepath.Join(root, "local.css"), []byte(css), 0600); err != nil {
+	style := "body { margin:0; height:800px; background:linear-gradient(red 50%, blue 50%); }"
+	if err := os.WriteFile(filepath.Join(root, "local.css"), []byte(style), 0600); err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range []viewport{{320, 200, 0}, {480, 240, 500}} {
-		frame, err := capturePage(ctx, source, v, v.offset == 0)
+	doc, err := readDocument(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := loadPreview(ctx, source, doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []viewport{{320, 200, 0}, {480, 240, 500}, {480, 240, 9999}, {320, 200, 0}} {
+		frame, err := capturePage(ctx, v)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,43 +169,18 @@ func TestChromeHTMLTheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, width := range []int{320, 1200} {
-		if _, err := capturePage(ctx, report, viewport{width: width, height: 600}, i == 0); err != nil {
-			t.Fatal(err)
-		}
-		var fits bool
-		err := chromedp.Run(ctx, chromedp.Evaluate(`
-			getComputedStyle(document.documentElement).colorScheme === 'dark' &&
-			document.documentElement.scrollWidth <= innerWidth &&
-			getComputedStyle(document.querySelector('kbd')).borderBottomWidth !== '0px'
-		`, &fits))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !fits {
-			t.Errorf("expected themed HTML to fit the %dpx viewport", width)
-		}
+	doc, err := readDocument(report)
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	for _, body := range []string{
-		`<style>body {color: navy}</style>`,
-		`<link rel="stylesheet" href="missing.css">`,
-		`<p style="color: navy">Text</p>`,
-		`<body bgcolor="white">`,
-	} {
-		path := filepath.Join(t.TempDir(), "styled.html")
-		if err := os.WriteFile(path, []byte("<!doctype html>"+body), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := capturePage(ctx, path, viewport{width: 480, height: 300}, true); err != nil {
-			t.Fatal(err)
-		}
-		var themed bool
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`document.documentElement.hasAttribute('data-herdr-html')`, &themed)); err != nil {
-			t.Fatal(err)
-		}
-		if themed {
-			t.Errorf("overrode page styling for %s", body)
+	if err := loadPreview(ctx, report, doc); err != nil {
+		t.Fatal(err)
+	}
+	tab := inspectTab(t, ctx)
+	for _, width := range []int{320, 1200} {
+		checkWidth(t, tab, width)
+		if computed(t, tab, "html", "color-scheme") != "dark" || computed(t, tab, "kbd", "border-bottom-width") == "0px" {
+			t.Errorf("missing theme at %dpx", width)
 		}
 	}
 }

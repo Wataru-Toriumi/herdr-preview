@@ -1,5 +1,6 @@
 /herdr-preview
 
+# Local dependencies left by earlier preview setups.
 /webview/.venv/
 /webview/__pycache__/
 /webview/node_modules/

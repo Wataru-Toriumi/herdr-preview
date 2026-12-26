@@ -178,27 +178,32 @@ func (s *imageSession) run(ctx context.Context, path string, doc document, deliv
 	defer close(s.done)
 	browser, stop := chromedp.NewContext(ctx)
 	defer stop()
-	err := withPageSource(path, doc, func(source string) error {
-		if err := chromedp.Run(browser); err != nil {
-			return fmt.Errorf("Chrome / Chromium を確認してください (%w)", err)
+	if err := chromedp.Run(browser); err != nil {
+		if ctx.Err() == nil {
+			go deliver(viewport{}, frame{}, fmt.Errorf("Chrome / Chromium を確認してください (%w)", err))
 		}
-		first := true
-		for {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case v := <-s.requests:
-				result, err := capturePage(browser, source, v, first)
-				if err != nil {
-					return err
-				}
-				first = false
-				// Never block browser cleanup on the tview event loop.
-				go deliver(v, result, nil)
+		return
+	}
+	if err := loadPreview(browser, path, doc); err != nil {
+		if ctx.Err() == nil {
+			go deliver(viewport{}, frame{}, err)
+		}
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case v := <-s.requests:
+			result, err := capturePage(browser, v)
+			if ctx.Err() != nil {
+				return
+			}
+			// Never block browser cleanup on the tview event loop.
+			go deliver(v, result, err)
+			if err != nil {
+				return
 			}
 		}
-	})
-	if err != nil && ctx.Err() == nil {
-		go deliver(viewport{}, frame{}, err)
 	}
 }

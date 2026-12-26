@@ -19,7 +19,7 @@ func renderTestHTML(t *testing.T, body string, width int) string {
 }
 
 func TestHTMLContent(t *testing.T) {
-	body := `<head><style>hidden</style></head><script>hidden</script><p hidden>hidden</p>
+	body := `<head><style>hidden</style></head><script type=text/plain>hidden</script><p hidden>hidden</p>
  <h2>見出し</h2><p>前<strong>強調</strong>後 [red] &amp; <a href="/guide">案内</a></p>
  <ol start="3"><li>最初<ul><li>子</li></ul></li><li>最後</li></ol>
  <img src="missing" alt="説明"><blockquote>注記</blockquote><pre>one

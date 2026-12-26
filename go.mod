@@ -1,6 +1,6 @@
 module github.com/Wataru-Toriumi/herdr-preview
 
-go 1.23.0
+go 1.26.0
 
 require (
 	github.com/charmbracelet/glamour v0.10.0
@@ -10,6 +10,7 @@ require (
 	github.com/rivo/tview v0.42.0
 	github.com/rivo/uniseg v0.4.7
 	github.com/yuin/goldmark v1.7.8
+	github.com/zkrebbekx/go-mermaid v0.4.3
 	golang.org/x/net v0.33.0
 )
 
@@ -39,7 +40,7 @@ require (
 	github.com/muesli/termenv v0.16.0 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	github.com/yuin/goldmark-emoji v1.0.5 // indirect
-	golang.org/x/sys v0.32.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.31.0 // indirect
-	golang.org/x/text v0.24.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

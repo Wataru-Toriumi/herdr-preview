@@ -13,15 +13,17 @@ import (
 func testBrowserPane(t *testing.T, root string, images *inlinePreview) (*tview.Application, tcell.SimulationScreen, func(tcell.Key, rune)) {
 	t.Helper()
 	window := &webViewWindow{}
-	app, err := newBrowser(root, window, images)
+	ui, err := newBrowser(root, window, images)
 	if err != nil {
 		t.Fatal(err)
 	}
+	app := ui.app
 	screen := tcell.NewSimulationScreen("UTF-8")
 	app.SetScreen(screen)
 	t.Cleanup(screen.Fini)
 	t.Cleanup(window.close)
 	t.Cleanup(images.reset)
+	t.Cleanup(ui.stopWatching)
 	screen.SetSize(90, 32)
 	app.ForceDraw()
 	key := func(k tcell.Key, ch rune) {
@@ -88,8 +90,11 @@ func TestBrowserShortcutHints(t *testing.T) {
 			t.Fatalf("footer = %q, want %q", got, want)
 		}
 	}
-	const base = "Enter 開く Tab 移動 f 拡大/戻す r 更新 q 終了"
+	const base = "a 自動ON Enter 開く Tab 移動 f 拡大/戻す r 更新 q 終了"
 	check(base)
+	key(tcell.KeyRune, 'a')
+	check(strings.Replace(base, "自動ON", "自動OFF", 1))
+	key(tcell.KeyRune, 'a')
 	key(tcell.KeyDown, 0)
 	key(tcell.KeyEnter, 0)
 	check("i 画像  " + base + " w WebView")

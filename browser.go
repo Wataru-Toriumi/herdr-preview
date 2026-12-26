@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"path/filepath"
 
 	"github.com/gdamore/tcell/v2"
@@ -14,43 +15,47 @@ func browse(root string) error {
 	defer window.close()
 	var images inlinePreview
 	defer images.reset()
-	app, err := newBrowser(root, &window, &images)
+	ui, err := newBrowser(root, &window, &images)
 	if err != nil {
 		return err
 	}
-	return app.Run()
+	defer ui.stopWatching()
+	return ui.app.Run()
 }
 
 // browserUI holds the state shared by tview callbacks on the application thread.
 type browserUI struct {
-	root      string
-	app       *tview.Application
-	tree      *tview.TreeView
-	preview   *documentView
-	columns   *tview.Flex
-	footer    *tview.TextView
-	expanded  bool
-	shortcuts []browserShortcut
+	root        string
+	app         *tview.Application
+	tree        *tview.TreeView
+	preview     *documentView
+	columns     *tview.Flex
+	footer      *tview.TextView
+	expanded    bool
+	shortcuts   []browserShortcut
+	autoReload  bool
+	cancelWatch context.CancelFunc
 
 	window *webViewWindow
 	images *inlinePreview
 }
 
-func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tview.Application, error) {
+func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*browserUI, error) {
 	children, err := folderChildren(root)
 	if err != nil {
 		return nil, err
 	}
 	top := tview.NewTreeNode(filepath.Base(root)).SetReference(entry{root, true}).SetChildren(children)
 	ui := &browserUI{
-		root:    root,
-		app:     tview.NewApplication(),
-		tree:    tview.NewTreeView().SetRoot(top).SetCurrentNode(top),
-		preview: newDocumentView(),
-		columns: tview.NewFlex(),
-		footer:  tview.NewTextView().SetWrap(false).SetDynamicColors(true),
-		window:  window,
-		images:  images,
+		autoReload: true,
+		root:       root,
+		app:        tview.NewApplication(),
+		tree:       tview.NewTreeView().SetRoot(top).SetCurrentNode(top),
+		preview:    newDocumentView(),
+		columns:    tview.NewFlex(),
+		footer:     tview.NewTextView().SetWrap(false).SetDynamicColors(true),
+		window:     window,
+		images:     images,
 	}
 	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(theme.PaneBorderColor)
 	ui.bindShortcuts()
@@ -62,7 +67,8 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 	ui.app.SetAfterDrawFunc(ui.drawImages)
 	ui.app.SetMouseCapture(ui.handleMouse)
 	ui.app.SetInputCapture(ui.handleKey)
-	return ui.app.SetRoot(layout, true).SetFocus(ui.tree).EnableMouse(true), nil
+	ui.app.SetRoot(layout, true).SetFocus(ui.tree).EnableMouse(true)
+	return ui, nil
 }
 
 func (ui *browserUI) splitPanes() {

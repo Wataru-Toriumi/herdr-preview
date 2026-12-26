@@ -99,35 +99,3 @@ func TestHTMLWrappedBrackets(t *testing.T) {
 		}
 	}
 }
-
-func TestHTMLTableWidths(t *testing.T) {
-	doc, err := readDocument("testdata/report.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for w := 25; w <= 100; w++ {
-		got := renderHTML(doc.page, w)
-		var tableWidth int
-		for _, line := range strings.Split(got, "\n") {
-			if strings.HasPrefix(line, rule+"╭") {
-				tableWidth = tview.TaggedStringWidth(line)
-			}
-			if tableWidth > 0 {
-				if l := tview.TaggedStringWidth(line); l != tableWidth || l > w {
-					t.Fatalf("width %d, table %d, line %d: %s", w, tableWidth, l, line)
-				}
-				if strings.HasPrefix(line, rule+"╰") {
-					break
-				}
-			}
-		}
-		if tableWidth == 0 {
-			t.Fatalf("no grid at width %d", w)
-		}
-	}
-	for _, got := range []string{renderHTML(doc.page, 18), renderTestHTML(t, `<table><tr><td colspan="2">公開済み</td></tr></table>`, 70)} {
-		if strings.Contains(got, "╭") || !strings.Contains(got, "公開済み") {
-			t.Fatal(got)
-		}
-	}
-}

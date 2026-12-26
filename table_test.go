@@ -6,25 +6,28 @@ import (
 	"testing"
 
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 func TestHTMLTableWidths(t *testing.T) {
-	doc, err := readDocument("testdata/report.html")
+	doc, err := document.Read("testdata/report.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for w := 25; w <= 100; w++ {
-		got := renderHTML(doc.page, w)
+		got := renderHTML(doc.HTML, w)
 		var tableWidth int
 		for _, line := range strings.Split(got, "\n") {
-			if strings.HasPrefix(line, rule+"╭") {
+			if strings.HasPrefix(line, theme.Rule+"╭") {
 				tableWidth = tview.TaggedStringWidth(line)
 			}
 			if tableWidth > 0 {
 				if l := tview.TaggedStringWidth(line); l != tableWidth || l > w {
 					t.Fatalf("width %d, table %d, line %d: %s", w, tableWidth, l, line)
 				}
-				if strings.HasPrefix(line, rule+"╰") {
+				if strings.HasPrefix(line, theme.Rule+"╰") {
 					break
 				}
 			}
@@ -33,7 +36,7 @@ func TestHTMLTableWidths(t *testing.T) {
 			t.Fatalf("no grid at width %d", w)
 		}
 	}
-	for _, got := range []string{renderHTML(doc.page, 18), renderTestHTML(t, `<table><tr><td colspan="2">公開済み</td></tr></table>`, 70)} {
+	for _, got := range []string{renderHTML(doc.HTML, 18), renderTestHTML(t, `<table><tr><td colspan="2">公開済み</td></tr></table>`, 70)} {
 		if strings.Contains(got, "╭") || !strings.Contains(got, "公開済み") {
 			t.Fatal(got)
 		}
@@ -70,7 +73,7 @@ func TestHTMLTableVisibleRows(t *testing.T) {
 func TestHTMLTableWithoutRows(t *testing.T) {
 	const body = `<table><caption>Summary</caption><tr hidden><td>skip</td></tr></table>`
 	got := renderTestHTML(t, body, 60)
-	if got != muted+"Summary"+reset {
+	if got != theme.Muted+"Summary"+theme.Reset {
 		t.Fatalf("expected only the caption, got %q", got)
 	}
 }

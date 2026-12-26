@@ -12,6 +12,8 @@ import (
 	"github.com/chromedp/cdproto/target"
 	"github.com/chromedp/chromedp"
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func TestChromeWindow(t *testing.T) {
@@ -46,7 +48,7 @@ func TestChromeWindow(t *testing.T) {
 		}
 	}
 	path := filepath.Join(root, name)
-	doc, err := readDocument(path)
+	doc, err := document.Read(path)
 	if err != nil {
 		t.Fatal(err)
 	}

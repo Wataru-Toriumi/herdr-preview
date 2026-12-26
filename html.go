@@ -9,6 +9,8 @@ import (
 	"github.com/rivo/tview"
 	"github.com/rivo/uniseg"
 	"golang.org/x/net/html"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 // No scripts, stylesheets or image URLs are evaluated when a file is selected.
@@ -109,7 +111,7 @@ func (r *htmlRenderer) flushText() {
 	r.space = r.space || !strings.HasPrefix(s, trim)
 	content := tview.Escape(strings.Join(strings.Fields(trim), " "))
 	if r.style != "" {
-		content = r.style + content + reset
+		content = r.style + content + theme.Reset
 		// tcell tracks underline style separately from the attribute mask.
 		// A normal tview reset alone leaves subsequent text underlined.
 		if strings.Contains(r.style, "::u]") {
@@ -139,16 +141,16 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		r.gap(2)
 		switch n.Data {
 		case "h1":
-			r.write(h1Marker + reset)
-			style = h1Style
+			r.write(theme.H1Marker + theme.Reset)
+			style = theme.H1Style
 		case "h2":
-			r.write(h2Marker + reset)
-			style = h2Style
+			r.write(theme.H2Marker + theme.Reset)
+			style = theme.H2Style
 		case "h3":
-			r.write(h3Marker + reset)
-			style = h3Style
+			r.write(theme.H3Marker + theme.Reset)
+			style = theme.H3Style
 		default:
-			style = headingStyle
+			style = theme.HeadingStyle
 		}
 		r.children(n, style)
 		r.gap(1)
@@ -159,16 +161,16 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 		margin = 1
 	case "dt", "summary", "legend":
 		margin = 1
-		style += labelStyle
+		style += theme.LabelStyle
 	case "dd":
 		margin = 1
-		style += muted
+		style += theme.Muted
 	case "br":
 		r.gap(1)
 		return
 	case "hr":
 		r.gap(2)
-		r.write(rule + strings.Repeat("─", min(r.width-r.indent, 100)) + reset)
+		r.write(theme.Rule + strings.Repeat("─", min(r.width-r.indent, 100)) + theme.Reset)
 		r.gap(2)
 		return
 	case "strong", "b":
@@ -180,30 +182,30 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 	case "u", "ins":
 		style += "[::u]"
 	case "mark":
-		style += markStyle
+		style += theme.MarkStyle
 	case "kbd":
-		style += keyStyle
+		style += theme.KeyStyle
 	case "code", "samp", "var":
-		style += codeStyle
+		style += theme.CodeStyle
 	case "a":
 		href, _ := attr(n, "href")
 		if href != "" {
-			r.children(n, style+linkStyle)
+			r.children(n, style+theme.LinkStyle)
 			if !strings.HasPrefix(href, "data:") && !strings.HasPrefix(href, "javascript:") && href != plainText(n) {
-				r.text(" ("+href+")", muted)
+				r.text(" ("+href+")", theme.Muted)
 			}
 			return
 		}
 	case "button":
-		style += buttonStyle
+		style += theme.ButtonStyle
 	case "input":
 		kind, _ := attr(n, "type")
 		if kind == "checkbox" || kind == "radio" {
 			_, checked := attr(n, "checked")
 			if checked {
-				r.write(accent + "☑" + reset)
+				r.write(theme.Accent + "☑" + theme.Reset)
 			} else {
-				r.write(muted + "☐" + reset)
+				r.write(theme.Muted + "☐" + theme.Reset)
 			}
 		}
 		return
@@ -213,14 +215,14 @@ func (r *htmlRenderer) visit(n *html.Node, style string) {
 			alt = "画像"
 		}
 		if alt != "" {
-			r.text("▧ "+alt, muted)
+			r.text("▧ "+alt, theme.Muted)
 		}
 		return
 	case "figcaption":
 		margin = 1
-		style += muted
+		style += theme.Muted
 	case "small":
-		style += muted
+		style += theme.Muted
 	case "blockquote", "pre":
 		r.gap(2)
 		r.panel(n)
@@ -275,7 +277,7 @@ func (r *htmlRenderer) list(n *html.Node, style string) {
 			bullet = fmt.Sprintf("%d. ", num)
 			num++
 		}
-		r.write(accent + bullet + reset)
+		r.write(theme.Accent + bullet + theme.Reset)
 		old := r.indent
 		r.indent = min(old+2, r.width/3, 16)
 		r.children(c, style)
@@ -346,9 +348,9 @@ func wrapText(text string, width int) []string {
 
 func (r *htmlRenderer) panel(n *html.Node) {
 	value := plainText(n)
-	bar, style := accent+"▎ ", quoteStyle
+	bar, style := theme.Accent+"▎ ", theme.QuoteStyle
 	if n.Data == "pre" {
-		bar, style = rule+"│ ", preStyle
+		bar, style = theme.Rule+"│ ", theme.PreStyle
 		value = strings.ReplaceAll(value, "\t", "    ")
 	} else {
 		value = strings.Join(strings.Fields(value), " ")
@@ -356,7 +358,7 @@ func (r *htmlRenderer) panel(n *html.Node) {
 	for _, line := range strings.Split(strings.Trim(value, "\n"), "\n") {
 		for _, part := range wrapText(line, max(2, r.width-r.indent-2)) {
 			r.gap(1)
-			r.write(bar + style + tview.Escape(part) + reset)
+			r.write(bar + style + tview.Escape(part) + theme.Reset)
 		}
 	}
 }

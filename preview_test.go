@@ -7,10 +7,12 @@ import (
 	"testing"
 
 	"golang.org/x/net/html"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 func TestMarkdownDiagrams(t *testing.T) {
-	doc := document{markdown: "# 例\n\n~~~mermaid\nflowchart LR\nA[選択]-->B[表示]\n~~~\n\n" +
+	doc := document.Content{Markdown: "# 例\n\n~~~mermaid\nflowchart LR\nA[選択]-->B[表示]\n~~~\n\n" +
 		"~~~mermaid\nunknownDiagram\nA-->B\n~~~\n\n" +
 		"~~~mermaid\nsequenceDiagram\nAlice->>Bob: こんにちは\n~~~\n\n" +
 		"~~~text\nflowchart LR\nA-->B\n~~~\n\n![写真](photo.png)"}
@@ -67,7 +69,7 @@ func TestHTMLDiagrams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := document{page: root}
+	doc := document.Content{HTML: root}
 	for range 2 {
 		data, err := previewHTML("example.html", doc)
 		if err != nil {
@@ -109,7 +111,7 @@ A--&gt;B</code>`
 			if err != nil {
 				t.Fatal(err)
 			}
-			data, err := previewHTML("example.html", document{page: root})
+			data, err := previewHTML("example.html", document.Content{HTML: root})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -137,7 +139,7 @@ func TestPreserveAuthorStyle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		data, err := previewHTML("styled.html", document{page: root})
+		data, err := previewHTML("styled.html", document.Content{HTML: root})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -1,6 +1,11 @@
 package main
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
+)
 
 const imageKey = "i"
 
@@ -19,7 +24,7 @@ func (s browserShortcut) enabled() bool {
 // Enter and Tab are handled separately by the tree and special-key handler.
 func (ui *browserUI) bindShortcuts() {
 	hasDocument := ui.preview.hasDocument
-	htmlSelected := func() bool { return isHTML(ui.preview.path) }
+	htmlSelected := func() bool { return document.IsHTML(ui.preview.path) }
 	ui.shortcuts = []browserShortcut{
 		{imageKey, "画像", hasDocument, ui.toggleImages},
 		{"Enter", "開く", nil, nil},
@@ -48,7 +53,7 @@ func (ui *browserUI) showKeys() {
 			}
 			label += " "
 		}
-		help.WriteString(" " + boldAccent + shortcut.key + reset + " " + label)
+		help.WriteString(" " + theme.BoldAccent + shortcut.key + theme.Reset + " " + label)
 	}
 	ui.footer.SetText(help.String())
 }

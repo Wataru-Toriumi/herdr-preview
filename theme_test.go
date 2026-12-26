@@ -6,6 +6,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 	"github.com/rivo/uniseg"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 func TestHTMLHeadingsMatchMarkdownTheme(t *testing.T) {
@@ -16,7 +18,7 @@ func TestHTMLHeadingsMatchMarkdownTheme(t *testing.T) {
 	defer screen.Fini()
 	view := tview.NewTextView().SetDynamicColors(true)
 	view.SetRect(0, 0, 40, 1)
-	md := markdownStyle()
+	md := theme.MarkdownStyle()
 	for _, tc := range []struct {
 		tag, prefix string
 		color       *string

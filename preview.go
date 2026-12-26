@@ -10,20 +10,22 @@ import (
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 	"golang.org/x/net/html"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/document"
 )
 
 //go:embed webview/document.css
 var documentCSS string
 
 // Build a private tree. The TUI may still be reading the original HTML.
-func previewTree(doc document) (*html.Node, error) {
-	if doc.page != nil {
-		return copyHTML(doc.page), nil
+func previewTree(doc document.Content) (*html.Node, error) {
+	if doc.HTML != nil {
+		return copyHTML(doc.HTML), nil
 	}
 	var buf bytes.Buffer
 	buf.WriteString(`<!doctype html><html lang="ja"><head></head><body>`)
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
-	if err := md.Convert([]byte(doc.markdown), &buf); err != nil {
+	if err := md.Convert([]byte(doc.Markdown), &buf); err != nil {
 		return nil, err
 	}
 	buf.WriteString("</body></html>")
@@ -63,7 +65,7 @@ func authorStyle(n *html.Node) bool {
 	return false
 }
 
-func previewHTML(path string, doc document) ([]byte, error) {
+func previewHTML(path string, doc document.Content) ([]byte, error) {
 	root, err := previewTree(doc)
 	if err != nil {
 		return nil, err
@@ -75,7 +77,7 @@ func previewHTML(path string, doc document) ([]byte, error) {
 		if n.Type != html.ElementNode {
 			continue
 		}
-		if themed && doc.page != nil && authorStyle(n) {
+		if themed && doc.HTML != nil && authorStyle(n) {
 			themed = false
 		}
 		switch n.Data {

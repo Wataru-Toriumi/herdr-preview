@@ -5,11 +5,13 @@ import (
 
 	"github.com/rivo/tview"
 	"github.com/rivo/uniseg"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 func (r *htmlRenderer) table(table htmlTable) {
 	for _, caption := range table.captions {
-		r.text(caption, muted)
+		r.text(caption, theme.Muted)
 		r.gap(1)
 	}
 	if len(table.rows) == 0 {
@@ -26,11 +28,11 @@ func (r *htmlRenderer) table(table htmlTable) {
 func (r *htmlRenderer) stackedTable(rows []tableRow) {
 	for _, row := range rows {
 		r.gap(1)
-		style := rule + "▏ " + reset
+		style := theme.Rule + "▏ " + theme.Reset
 		if row.header {
-			style += stackedHeaderStyle
+			style += theme.StackedHeaderStyle
 		}
-		r.write(style + tview.Escape(strings.Join(row.cells, "  ·  ")) + reset)
+		r.write(style + tview.Escape(strings.Join(row.cells, "  ·  ")) + theme.Reset)
 	}
 }
 
@@ -41,15 +43,15 @@ func (r *htmlRenderer) tableGrid(rows []tableRow, widths []int) {
 	}
 	border := func(start, join, end string) {
 		r.gap(1)
-		r.write(rule + start + strings.Join(parts, join) + end + reset)
+		r.write(theme.Rule + start + strings.Join(parts, join) + end + theme.Reset)
 	}
 	border("╭", "┬", "╮")
 	for i, row := range rows {
-		style := tableRowStyle
+		style := theme.TableRowStyle
 		if row.header {
-			style = tableHeaderStyle
+			style = theme.TableHeaderStyle
 		} else if i%2 == 0 {
-			style = tableStripeStyle
+			style = theme.TableStripeStyle
 		}
 		r.gridRow(row.cells, widths, style)
 		if row.header && i+1 < len(rows) {
@@ -68,15 +70,15 @@ func (r *htmlRenderer) gridRow(cells []string, widths []int, style string) {
 	}
 	for y := 0; y < height; y++ {
 		r.gap(1)
-		r.write(rule + "│")
+		r.write(theme.Rule + "│")
 		for i, w := range widths {
 			cell := ""
 			if y < len(lines[i]) {
 				cell = lines[i][y]
 			}
 			padding := strings.Repeat(" ", max(0, w+1-uniseg.StringWidth(cell)))
-			r.write(style + " " + tview.Escape(cell) + padding + reset + rule + "│")
+			r.write(style + " " + tview.Escape(cell) + padding + theme.Reset + theme.Rule + "│")
 		}
-		r.write(reset)
+		r.write(theme.Reset)
 	}
 }

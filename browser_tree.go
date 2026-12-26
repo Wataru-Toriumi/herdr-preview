@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/rivo/tview"
+
+	"github.com/Wataru-Toriumi/herdr-preview/internal/theme"
 )
 
 type entry struct {
@@ -28,7 +30,7 @@ func folderChildren(path string) ([]*tview.TreeNode, error) {
 		}
 		node := tview.NewTreeNode(item.Name()).SetReference(child).SetExpanded(false)
 		if child.dir {
-			node.SetText(item.Name() + "/").SetColor(folderColor)
+			node.SetText(item.Name() + "/").SetColor(theme.FolderColor)
 		}
 		children = append(children, node)
 	}

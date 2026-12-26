@@ -1,4 +1,4 @@
-package main
+package kitty
 
 import (
 	"bytes"
@@ -11,7 +11,7 @@ func TestKittyFrame(t *testing.T) {
 	// The three-byte base64 group at the 4096-character chunk boundary.
 	for _, size := range []int{3071, 3072, 3073, 6145} {
 		payload := bytes.Repeat([]byte{0xff}, size)
-		data := string(kittyFrame(42, imageRect{x: 7, y: 2, cols: 60, rows: 20}, payload))
+		data := string(frame(42, Rect{X: 7, Y: 2, Cols: 60, Rows: 20}, payload))
 		const prefix = "\x1b7\x1b[3;8H\x1b_Ga=T,f=100,i=42,p=1,c=60,r=20,C=1,q=2,"
 		const end = "\x1b\\\x1b8"
 		if !strings.HasPrefix(data, prefix) || !strings.HasSuffix(data, end) {

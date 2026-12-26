@@ -10,7 +10,7 @@ Herdr のワークスペースをフォルダツリーでたどり、選んだ M
 
 ### ペイン内の画像表示（Kitty Graphics）
 
-macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `i` を押したときの画面です。
+macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `i` を押したときの画面です。ペインの画像は描画ライブラリの移行前に撮影したため、現在の Mermaid 図とは配置や配色が少し異なります。
 
 **Markdown と Mermaid** · [`docs/mermaid.md`](docs/mermaid.md)
 
@@ -36,57 +36,42 @@ macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `
 
 ### 別ウィンドウでの表示（WebView）
 
-[`docs/mermaid.md`](docs/mermaid.md)（Qt WebEngine での描画例）
+[`docs/mermaid.md`](docs/mermaid.md)（Chrome のアプリモードでの描画例）
 
 ![Markdown のフローチャートとキー操作の表を別ウィンドウに表示](docs/images/webview.png)
 
 ## セットアップ
 
-macOS または Linux の Herdr TUI 0.9.5 以降に対応します。リポジトリのルートで Go 1.23 以降を使ってビルドし、Herdr にリンクします。
+macOS または Linux の Herdr TUI 0.9.5 以降に対応します。リポジトリのルートで Go 1.26 以降を使ってビルドし、Herdr にリンクします。
 
 ```sh
 go build -o herdr-preview .
 herdr plugin link "$PWD"
 ```
 
+テキスト表示は Go の実行ファイルだけで使えます。ペイン内の画像表示（`i`）と別ウィンドウ（`w`）には、プラグインを実行するマシンに Google Chrome または Chromium が必要です。Python、Qt、Node.js、npm のインストールは不要です。
+
+Mermaid 図は [go-mermaid](https://github.com/zkrebbekx/go-mermaid) を使ってローカルで SVG に変換します。Markdown の `mermaid` コードブロックと、HTML の `<pre class="mermaid">`、`<div class="mermaid">`、`<pre><code class="language-mermaid">` が対象です。Mermaid.js とは対応する構文やレイアウトが異なります。図を変換できない場合は定義文を表示します。
+
+どちらの表示でも、ページ自身の JavaScript と外部 HTTP 通信を無効にしています。ローカルファイルは参照できるため、信頼できるファイルを開いてください。
+
 ### ペイン内で画像表示を使う場合
 
-[Kitty Graphics に対応する端末](https://herdr.dev/tui/docs/configuration/#kitty-graphics)で Herdr を起動します。プラグインを実行するマシンには Google Chrome または Chromium が必要です。Herdr の `[terminal]` で `kitty_graphics` を無効にしている場合は `true` に戻してください。
+[Kitty Graphics に対応する端末](https://herdr.dev/tui/docs/configuration/#kitty-graphics)で Herdr を起動します。Herdr の `[terminal]` で `kitty_graphics` を無効にしている場合は `true` に戻してください。
 
 1. HTML または Markdown を選び、Enter → `i` で画像表示に切り替えます。
 2. ↑ / ↓、Page Up / Page Down、Home / End、マウスホイールでスクロールできます。`f` で広げると、幅に合わせて再描画します。
 3. `Tab` でツリーに移動し、別のファイルを選べます。`r` で変更を読み込み、`i` でテキスト表示に戻ります。
 
-ヘッドレス Chrome が表示範囲を画像に変換するため、文字の選択やリンクのクリックはできません。ページの JavaScript と外部 HTTP 通信は無効です。端末が画像表示に対応していない場合は、下にあるテキストがそのまま見えます。`i` をもう一度押すと画像の生成を停止します。
+ヘッドレス Chrome が表示範囲を画像に変換するため、文字の選択やリンクのクリックはできません。端末が画像表示に対応していない場合は、下にあるテキストがそのまま見えます。`i` をもう一度押すと画像の生成を停止します。
 
-Mermaid 図も表示する場合は、プラグインのルートで次のコマンドを一度実行します。WebView をセットアップ済みの場合は、その Mermaid を共用できます。
+### 別ウィンドウを使う場合（WebView）
 
-```sh
-npm install --prefix webview --no-save --package-lock=false --ignore-scripts mermaid@13.0.0
-./herdr-preview docs
-```
-
-`mermaid.md` を選び、Enter → `i` で図を確認できます。
-
-### WebView を使う場合
-
-[Herdr のプラグイン API v1](https://herdr.dev/docs/plugins/) は端末ペインを提供します。WebView はプラグインを実行しているマシン上の **別ウィンドウ** に表示します。GUI がない環境では端末プレビューを利用できます。
-
-GUI と Python 3.10〜3.15（venv・pip を含む）がある環境で、初回のみプラグインのルートで実行します。Qt WebEngine の配布対象は macOS 14 以降、Linux x86_64（glibc 2.34 以降）および Linux arm64（glibc 2.39 以降）です。
-
-```sh
-python3 -I webview/setup.py
-```
-
-セットアップは `webview/.venv` に PySide6 WebEngine と Mermaid をダウンロードします。プラグインの実行ファイルと `webview/` は同じディレクトリに置いてください。端末表示のみなら Python は不要です。
+GUI 環境で `w` を押すと、Chrome のアプリモードで専用ウィンドウが開きます。普段のブラウザとは別の一時プロファイルを使います。文字の選択や拡大縮小ができ、リンク先への移動は無効です。
 
 1. `./herdr-preview docs` を起動し、`mermaid.md` を選んで Enter を押します。
-2. `w` で WebView を開きます。別のファイルを選んで `w` を押すと前のウィンドウを閉じて開き直します。編集後も `w` で再表示します。
-3. WebView では Ctrl（macOS は ⌘）と `+` / `-` / `0` で拡大・縮小・リセット、Esc で閉じます。端末で `q` を押すと両方を終了します。
-
-Markdown の `mermaid` コードブロックと、HTML の `<pre class="mermaid">`、`<div class="mermaid">`、`<pre><code class="language-mermaid">` を SVG に変換します。構文エラー時は定義文を残します。
-
-WebView はローカルの参照先を読み込めるので、信頼できるファイルに使ってください。ページの JavaScript、外部ネットワークへのリクエスト、他のページへの移動は無効です。Mermaid はインストール済みのスクリプトを分離して実行し、外部サービスには送信しません。
+2. `w` で図を確認します。ファイルを編集したときや、別のファイルを選んだときは、再度 `w` を押すと開き直します。
+3. Ctrl（macOS は ⌘）と `+` / `-` / `0` で拡大・縮小・リセットできます。別ウィンドウを閉じるには Ctrl+W（macOS は ⌘W）を使います。端末では `Esc` で別ウィンドウを閉じ、`q` で両方を終了します。
 
 ## 使い方
 
@@ -106,7 +91,8 @@ Git worktree ではそのチェックアウトのルート、それ以外では�
 | ↑ / ↓、Page Up / Page Down | プレビューにフォーカスしてスクロール |
 | i | ペイン内の画像表示とテキスト表示を切り替え |
 | f | ツリーを隠してプレビューを拡大、もう一度押すと元に戻る |
-| w | HTML または Markdown を WebView で開く（要セットアップ） |
+| w | HTML または Markdown を別ウィンドウで開く |
+| Esc | 端末から別ウィンドウを閉じる |
 | b | 選択中の HTML を既定のブラウザで開く |
 | r | ツリーと選択中のファイルを再読込 |
 | q | プレビューを閉じる |
@@ -119,15 +105,12 @@ Herdr にリンクする前に、任意のフォルダで操作を試すこと�
 ./herdr-preview testdata
 ```
 
-
 ## テスト
 
 ```sh
 go test ./...
 # Chrome または Chromium を使った描画テストを含める場合
 HERDR_PREVIEW_TEST_CHROME=1 go test ./...
-# WebView のセットアップ後
-webview/.venv/bin/python webview/test_preview.py
+# GUI 環境で実際にプレビューウィンドウを開く場合
+HERDR_PREVIEW_TEST_WINDOW=1 go test -run TestChromeWindow -count=1 ./...
 ```
-
-Linux の画面がない環境では、WebView のテストに `QT_QPA_PLATFORM=offscreen` を指定できます。

@@ -45,33 +45,29 @@ func (ui *browserUI) handleKey(event *tcell.EventKey) *tcell.EventKey {
 			ui.app.SetFocus(ui.tree)
 		}
 	case tcell.KeyRune:
-		switch event.Rune() {
-		case 'i':
-			ui.toggleImages()
-		case 'f':
-			ui.togglePane()
-		case 'q':
-			ui.images.reset()
-			ui.app.Stop()
-		case 'r':
-			ui.reload()
-		case 'w':
-			ui.openWindow()
-		case 'b':
-			ui.openInBrowser()
-		default:
-			return event
+		key := string(event.Rune())
+		for _, shortcut := range ui.shortcuts {
+			if shortcut.run == nil || shortcut.key != key {
+				continue
+			}
+			if shortcut.enabled() {
+				shortcut.run()
+			}
+			return nil // Disabled shortcuts are still reserved by the browser.
 		}
+		return event
 	default:
 		return event
 	}
 	return nil
 }
 
+func (ui *browserUI) quit() {
+	ui.images.reset()
+	ui.app.Stop()
+}
+
 func (ui *browserUI) toggleImages() {
-	if !ui.preview.hasDocument() {
-		return
-	}
 	ui.images.reset()
 	ui.images.enabled = !ui.images.enabled
 	if ui.images.enabled {
@@ -81,9 +77,6 @@ func (ui *browserUI) toggleImages() {
 }
 
 func (ui *browserUI) openWindow() {
-	if !ui.preview.hasDocument() {
-		return
-	}
 	ui.showKeys()
 	path := ui.preview.path
 	ui.window.open(path, func(err error) {
@@ -97,9 +90,6 @@ func (ui *browserUI) openWindow() {
 
 func (ui *browserUI) openInBrowser() {
 	path := ui.preview.path
-	if !isHTML(path) {
-		return
-	}
 	go func() {
 		if err := openHTML(path); err != nil {
 			ui.app.QueueUpdateDraw(func() { ui.footer.SetText(tview.Escape(err.Error())) })

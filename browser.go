@@ -21,13 +21,14 @@ func browse(root string) error {
 
 // browserUI holds the state shared by tview callbacks on the application thread.
 type browserUI struct {
-	root     string
-	app      *tview.Application
-	tree     *tview.TreeView
-	preview  *documentView
-	columns  *tview.Flex
-	footer   *tview.TextView
-	expanded bool
+	root      string
+	app       *tview.Application
+	tree      *tview.TreeView
+	preview   *documentView
+	columns   *tview.Flex
+	footer    *tview.TextView
+	expanded  bool
+	shortcuts []browserShortcut
 
 	window *webViewWindow
 	images *inlinePreview
@@ -50,6 +51,7 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 		images:  images,
 	}
 	ui.tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(tcell.ColorLightSlateGray)
+	ui.bindShortcuts()
 	ui.showKeys()
 	ui.splitPanes()
 	layout := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(ui.columns, 0, 1, true).AddItem(ui.footer, 1, 0, false)
@@ -74,26 +76,6 @@ func (ui *browserUI) togglePane() {
 		ui.splitPanes()
 		ui.app.SetFocus(ui.tree)
 	}
-}
-
-func (ui *browserUI) showKeys() {
-	help := " [#64d9ce::b]Enter[-:-:-] 開く [#64d9ce::b]Tab[-:-:-] 移動 [#64d9ce::b]f[-:-:-] 拡大/戻す " +
-		"[#64d9ce::b]r[-:-:-] 更新 [#64d9ce::b]q[-:-:-] 終了"
-	if ui.preview.hasDocument() {
-		if ui.images.enabled {
-			help = " [#64d9ce::b]i[-:-:-] テキスト " + help
-			if !ui.images.visible {
-				help = " 画像を読み込み中… " + help
-			}
-		} else {
-			help = " [#64d9ce::b]i[-:-:-] 画像 " + help
-		}
-		help += " [#64d9ce::b]w[-:-:-] WebView"
-	}
-	if isHTML(ui.preview.path) {
-		help += " [#64d9ce::b]b[-:-:-] ブラウザ"
-	}
-	ui.footer.SetText(help)
 }
 
 func (ui *browserUI) drawImages(screen tcell.Screen) {

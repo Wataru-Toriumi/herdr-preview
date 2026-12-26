@@ -10,82 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/charmbracelet/glamour"
-	"github.com/charmbracelet/glamour/ansi"
-	"github.com/charmbracelet/glamour/styles"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
-
-// Render again when a pane resize changes line wrapping.
-type documentView struct {
-	*tview.TextView
-	doc           document
-	renderedWidth int
-}
-
-func (v *documentView) Draw(screen tcell.Screen) {
-	_, _, width, _ := v.GetInnerRect()
-	if width > 0 && v.renderedWidth != width {
-		v.renderedWidth = width
-		v.render(width)
-	}
-	v.TextView.Draw(screen)
-}
-
-// Keep Glamour's list, table and syntax rendering, using the pane's palette.
-func markdownStyle() ansi.StyleConfig {
-	style := styles.DarkStyleConfig
-	body, muted, bright := "#d0dbe9", "#a7bbd4", "#f3f7ff"
-	mint, blue, gold := "#64d9ce", "#9ac5ff", "#ffd392"
-	title := "#a4f4e8"
-	margin := uint(1)
-	style.Document.Margin = &margin
-	style.Document.Color = &body
-	style.H1.Prefix, style.H1.Color, style.H1.BackgroundColor = "◆ ", &title, nil
-	style.H2.Prefix, style.H2.Color = "▌ ", &mint
-	style.H3.Prefix, style.H3.Color = "› ", &blue
-	style.Heading.Color, style.H6.Color = &muted, &muted
-	style.Strong.Color = &bright
-	style.BlockQuote.Color = &muted
-	style.Link.Color, style.LinkText.Color = &blue, &mint
-	style.Image.Color, style.ImageText.Color = &blue, &muted
-	style.Code.Color, style.Code.BackgroundColor = &gold, nil
-	style.CodeBlock.Margin = &margin
-	return style
-}
-
-func (v *documentView) render(width int) {
-	if v.doc.page != nil {
-		v.SetText("\n" + renderHTML(v.doc.page, width))
-	} else if v.doc.markdown != "" {
-		renderer, err := glamour.NewTermRenderer(glamour.WithStyles(markdownStyle()), glamour.WithWordWrap(max(width, 16)))
-		if err == nil {
-			var rendered string
-			rendered, err = renderer.Render(v.doc.markdown)
-			if err == nil {
-				v.SetText(tview.TranslateANSI(tview.Escape(rendered)))
-			}
-		}
-		if err != nil {
-			v.SetText(tview.Escape(err.Error()))
-		}
-	}
-}
-
-func (v *documentView) load(path string) {
-	doc, err := readDocument(path)
-	v.doc = doc
-	v.renderedWidth = 0
-	if err != nil {
-		v.doc = document{}
-		v.SetText(tview.Escape(err.Error()))
-	} else if doc.page == nil && strings.TrimSpace(doc.markdown) == "" {
-		v.doc = document{}
-		v.SetText("表示する内容がありません。")
-	}
-	v.ScrollToBeginning()
-}
 
 type entry struct {
 	path string
@@ -157,19 +84,16 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 	top := tview.NewTreeNode(filepath.Base(root)).SetReference(entry{root, true}).SetChildren(children)
 	tree := tview.NewTreeView().SetRoot(top).SetCurrentNode(top)
 	tree.SetBorder(true).SetTitle(" フォルダ ").SetBorderColor(tcell.ColorLightSlateGray)
-	preview := &documentView{TextView: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	preview.SetBorder(true).SetTitle(" プレビュー ").SetBorderColor(tcell.ColorLightSlateGray).SetBorderPadding(0, 0, 1, 1)
-	preview.SetText("ツリーでファイルを選び、Enter で開きます。")
+	preview := newDocumentView()
 	const keys = " [#64d9ce::b]Enter[-:-:-] 開く [#64d9ce::b]Tab[-:-:-] 移動 [#64d9ce::b]f[-:-:-] 拡大/戻す " +
 		"[#64d9ce::b]r[-:-:-] 更新 [#64d9ce::b]q[-:-:-] 終了"
 	footer := tview.NewTextView().SetWrap(false).SetDynamicColors(true).SetText(keys)
 	columns := tview.NewFlex().AddItem(tree, 0, 1, true).AddItem(preview, 0, 2, false)
 	layout := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(columns, 0, 1, true).AddItem(footer, 1, 0, false)
 
-	var selected string
 	showKeys := func() {
 		help := keys
-		if preview.doc != (document{}) {
+		if preview.hasDocument() {
 			if images.enabled {
 				help = " [#64d9ce::b]i[-:-:-] テキスト " + help
 				if !images.visible {
@@ -180,13 +104,13 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 			}
 			help += " [#64d9ce::b]w[-:-:-] WebView"
 		}
-		if isHTML(selected) {
+		if isHTML(preview.path) {
 			help += " [#64d9ce::b]b[-:-:-] ブラウザ"
 		}
 		footer.SetText(help)
 	}
 	app.SetAfterDrawFunc(func(screen tcell.Screen) {
-		images.draw(screen, preview, selected, app, func(err error) {
+		images.draw(screen, preview, app, func(err error) {
 			if err != nil {
 				footer.SetText(tview.Escape("画像を表示できません: " + err.Error()))
 				return
@@ -194,6 +118,11 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 			showKeys()
 		})
 	})
+	loadFile := func(path string) {
+		images.reset()
+		preview.load(root, path)
+		showKeys()
+	}
 	tree.SetSelectedFunc(func(node *tview.TreeNode) {
 		item := node.GetReference().(entry)
 		if item.dir {
@@ -209,12 +138,7 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 			node.SetChildren(nodes).Expand()
 			return
 		}
-		images.reset()
-		selected = item.path
-		label, _ := filepath.Rel(root, selected)
-		preview.SetTitle(" " + tview.Escape(label) + " ")
-		preview.load(selected)
-		showKeys()
+		loadFile(item.path)
 	})
 	expanded := false
 	togglePane := func() {
@@ -263,7 +187,7 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 		case tcell.KeyRune:
 			switch event.Rune() {
 			case 'i':
-				if preview.doc != (document{}) {
+				if preview.hasDocument() {
 					images.reset()
 					images.enabled = !images.enabled
 					if images.enabled {
@@ -284,26 +208,23 @@ func newBrowser(root string, window *webViewWindow, images *inlinePreview) (*tvi
 					top.SetChildren(children).Expand()
 					tree.SetCurrentNode(top)
 				}
-				if selected != "" {
-					images.reset()
-					preview.load(selected)
-					showKeys()
+				if preview.path != "" {
+					loadFile(preview.path)
 				}
 			case 'w':
-				if preview.doc != (document{}) {
+				if preview.hasDocument() {
 					showKeys()
-					path := selected
+					path := preview.path
 					window.open(path, func(err error) {
 						app.QueueUpdateDraw(func() {
-							if selected == path {
+							if preview.path == path {
 								footer.SetText(tview.Escape(err.Error()))
 							}
 						})
 					})
 				}
 			case 'b':
-				if isHTML(selected) {
-					path := selected
+				if path := preview.path; isHTML(path) {
 					go func() {
 						if err := openHTML(path); err != nil {
 							app.QueueUpdateDraw(func() { footer.SetText(tview.Escape(err.Error())) })

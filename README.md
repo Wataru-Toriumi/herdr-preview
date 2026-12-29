@@ -130,7 +130,7 @@ HERDR_PREVIEW_TEST_WINDOW=1 go test -run TestChromeWindow -count=1 ./...
 
 ## リリース
 
-PR と `main` への push では、[CI](.github/workflows/ci.yml) が Linux と macOS でビルド、`go vet`、Race 検出付きテストを実行します。Linux では `go mod tidy -diff` とヘッドレス Chrome を使う描画テストも実行します。
+PR と `main` への push では、[CI](.github/workflows/ci.yml) が Linux と macOS でビルド、`go vet`、レース検出付きテストを実行します。さらに、Linux では `go mod tidy -diff` で依存関係を確認し、macOS ではヘッドレス Chrome で描画をテストします。
 
 ### 公開前の確認
 

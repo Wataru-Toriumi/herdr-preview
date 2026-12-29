@@ -127,3 +127,29 @@ HERDR_PREVIEW_TEST_CHROME=1 go test ./...
 # GUI 環境で実際にプレビューウィンドウを開く場合
 HERDR_PREVIEW_TEST_WINDOW=1 go test -run TestChromeWindow -count=1 ./...
 ```
+
+## リリース
+
+PR と `main` への push では、[CI](.github/workflows/ci.yml) が Linux と macOS でビルド、`go vet`、レース検出付きテストを実行します。さらに、Linux では `go mod tidy -diff` で依存関係を確認し、macOS ではヘッドレス Chrome で描画をテストします。
+
+### 公開前の確認
+
+1. `herdr-plugin.toml` の `version` に公開するバージョンを指定します。たとえば `version = "0.1.0"` なら、`go run ./scripts/check-release v0.1.0` でタグ名と照合できます。
+2. 変更を `main` にマージしたら、GitHub の **Actions → Release → Run workflow** で `main` を選び、予定しているタグ名を入力します。手動実行ではバージョン照合と CI だけが走ります。タグの作成や公開は行いません。
+
+### 公開
+
+`git fetch origin main --tags` を実行し、`git rev-parse origin/main` が手動実行で検証したコミットと一致することを確認します。そのコミットに新しいタグを付け、タグだけを push します。以下は `v0.1.0` の例です。
+
+```sh
+git tag -a v0.1.0 -m "v0.1.0" origin/main &&
+  git push origin refs/tags/v0.1.0
+```
+
+[Release](.github/workflows/release.yml) は、新しい `vX.Y.Z` タグの push でバージョンと CI を再確認します。公開直前にタグが検証済みのコミットを指していることを確認し、リリースノート付きの [GitHub Release](https://github.com/Wataru-Toriumi/herdr-preview/releases) を作成します。タグの移動や削除では公開しません。
+
+公開した版は Herdr がタグのソースからビルドします。特定の版をインストールするには、公開済みのタグを `--ref` で指定します。
+
+```sh
+herdr plugin install Wataru-Toriumi/herdr-preview --ref v0.1.0
+```

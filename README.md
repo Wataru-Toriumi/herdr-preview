@@ -44,6 +44,8 @@ macOS の kitty 0.51.1 で Herdr 0.9.5 を起動し、ファイルを開いて `
 
 macOS または Linux の Herdr TUI 0.9.5 以降に対応します。リポジトリのルートで Go 1.26 以降を使ってビルドし、Herdr にリンクします。
 
+旧 ID `herdr-preview` でリンク済みの場合は、Herdr を起動した状態で `herdr plugin unlink herdr-preview` を実行してから、以下の手順で再登録してください。キーバインドなどに指定したアクション ID も `toripeeeeee.herdr-preview.open` に変更してください。
+
 ```sh
 go build -o herdr-preview .
 herdr plugin link "$PWD"
@@ -78,7 +80,7 @@ GUI 環境で `w` を押すと、Chrome のアプリモードで専用ウィン�
 見たいワークスペースで次のアクションを実行します。
 
 ```sh
-herdr plugin action invoke herdr-preview.open
+herdr plugin action invoke toripeeeeee.herdr-preview.open
 ```
 
 Git worktree ではそのチェックアウトのルート、それ以外ではフォーカス中のペインの作業ディレクトリから開きます。

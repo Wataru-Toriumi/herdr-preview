@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/css"
@@ -45,13 +46,13 @@ func inspectTab(t *testing.T, ctx context.Context) context.Context {
 
 func nodes(t *testing.T, ctx context.Context, selector string) []cdp.NodeID {
 	t.Helper()
-	doc, err := dom.GetDocument().Do(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ids, err := dom.QuerySelectorAll(doc.NodeID, selector).Do(ctx)
-	if err != nil {
-		t.Fatal(err)
+	// Use chromedp's current frame. A document update can invalidate a
+	// separately fetched root ID between GetDocument and QuerySelectorAll.
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	var ids []cdp.NodeID
+	if err := chromedp.NodeIDs(selector, &ids, chromedp.ByQueryAll, chromedp.AtLeast(0)).Do(ctx); err != nil {
+		t.Fatalf("query %q: %v", selector, err)
 	}
 	return ids
 }
